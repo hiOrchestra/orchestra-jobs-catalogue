@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "market-research-deep-dive",
+  "name": "Market Research Deep Dive",
+  "description": "Conduct thorough web research on a market or topic, compile findings into a structured document.",
+  "category": "reports",
+  "features": ["web-search", "files"],
+  "message": "Conduct a deep research on {market_or_topic}. Cover market size, key players, trends, opportunities, and risks. Compile into a structured report with all sources cited.",
+  "placeholders": [
+    { "key": "market_or_topic", "label": "Market or topic", "example": "AI-powered customer support tools", "required": true }
+  ],
+  "suggestedSchedule": { "type": "manual" },
+  "suggestedOutputs": {
+    "document": { "type": "docx", "suggestedFolder": "/research" }
+  },
+  "tags": ["research", "market", "report"]
+}

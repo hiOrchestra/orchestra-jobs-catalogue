@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "weekly-review",
+  "name": "Weekly Review",
+  "description": "Review the week's database activity, summarize accomplishments and pending items.",
+  "category": "productivity",
+  "features": ["database", "files"],
+  "message": "Conduct my weekly review:\n1. Query the database for all items completed this week\n2. List pending items and their status\n3. Highlight any overdue items\n4. Suggest priorities for next week",
+  "placeholders": [],
+  "suggestedSchedule": { "type": "weekly", "time": "18:00", "days": [0] },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/reviews" }
+  },
+  "tags": ["review", "weekly", "planning"]
+}

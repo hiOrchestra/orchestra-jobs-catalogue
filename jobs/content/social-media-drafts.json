@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "social-media-drafts",
+  "name": "Social Media Drafts",
+  "description": "Research relevant trends, draft a batch of social media posts for the week.",
+  "category": "content",
+  "features": ["web-search", "files"],
+  "message": "Research current trends and conversations relevant to {brand_or_topic}. Draft {count} social media posts for {platforms} — mix of educational, engagement, and promotional.",
+  "placeholders": [
+    { "key": "brand_or_topic", "label": "Brand or topic", "example": "Orchestra AI", "required": true },
+    { "key": "count", "label": "Number of posts", "example": "5", "required": false },
+    { "key": "platforms", "label": "Platforms", "example": "LinkedIn, Twitter", "required": false }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "10:00", "days": [2] },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/social" }
+  },
+  "tags": ["social", "drafts", "batch"],
+  "popular": true
+}

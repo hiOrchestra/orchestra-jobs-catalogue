@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "content-idea-generator",
+  "name": "Content Idea Generator",
+  "description": "Research trending topics in your niche, generate content ideas with angles and outlines.",
+  "category": "content",
+  "features": ["web-search", "files"],
+  "message": "Research trending topics and conversations in {niche}. Generate 10 content ideas with working titles, angles, and brief outlines.",
+  "placeholders": [
+    { "key": "niche", "label": "Your niche or industry", "example": "B2B SaaS marketing", "required": true }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "10:00", "days": [3] },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/content" }
+  },
+  "tags": ["content", "ideas", "strategy"]
+}

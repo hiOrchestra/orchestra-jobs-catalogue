@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "morning-briefing",
+  "name": "Morning Briefing",
+  "description": "Compile your daily brief: pending items, top news in your areas of interest, and alerts.",
+  "category": "productivity",
+  "features": ["database", "web-search"],
+  "message": "Prepare my morning briefing:\n1. Check the database for any pending items or tasks due today\n2. Search for top 3 news items about {interests}\n3. Note any data alerts or anomalies",
+  "placeholders": [
+    { "key": "interests", "label": "Topics of interest", "example": "AI, market trends, industry news", "required": true }
+  ],
+  "suggestedSchedule": { "type": "daily", "time": "07:30" },
+  "suggestedOutputs": {},
+  "tags": ["morning", "brief", "daily"],
+  "popular": true
+}

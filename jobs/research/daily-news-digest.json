@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "daily-news-digest",
+  "name": "Daily News Digest",
+  "description": "Search the web for the latest news on your topics of interest, compile a summary, and deliver it.",
+  "category": "research",
+  "features": ["web-search"],
+  "message": "Search for the latest news and developments about {topics}. Compile a concise digest with the 5 most relevant items, including source links.",
+  "placeholders": [
+    { "key": "topics", "label": "Topics to track", "example": "AI, fintech, SaaS", "required": true }
+  ],
+  "suggestedSchedule": { "type": "daily", "time": "08:00" },
+  "suggestedOutputs": {},
+  "tags": ["news", "digest", "daily"],
+  "popular": true
+}

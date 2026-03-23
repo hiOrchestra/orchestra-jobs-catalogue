@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "meeting-prep-brief",
+  "name": "Meeting Prep Brief",
+  "description": "Research a person or company before a meeting — background, recent news, social profiles.",
+  "category": "research",
+  "features": ["web-search", "files"],
+  "message": "I have a meeting with {person_or_company}. Research their background, recent news, LinkedIn activity, and any relevant company info. Save a concise one-page brief.",
+  "placeholders": [
+    { "key": "person_or_company", "label": "Person or company name", "example": "Jane Smith, CEO of Acme Corp", "required": true }
+  ],
+  "suggestedSchedule": { "type": "manual" },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/briefs" }
+  },
+  "tags": ["meetings", "prep", "research"]
+}

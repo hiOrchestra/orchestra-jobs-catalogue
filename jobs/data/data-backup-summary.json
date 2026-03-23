@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "data-backup-summary",
+  "name": "Data Backup Summary",
+  "description": "Query the database for recent changes, generate a summary of new and modified records.",
+  "category": "data",
+  "features": ["database"],
+  "message": "Query the database and summarize all changes from today: new records added, records modified, and any anomalies.",
+  "placeholders": [],
+  "suggestedSchedule": { "type": "daily", "time": "18:00" },
+  "suggestedOutputs": {},
+  "tags": ["backup", "data", "summary"]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "price-tracker",
+  "name": "Price Tracker",
+  "description": "Monitor prices for products or services, track changes in the database, and flag significant moves.",
+  "category": "data",
+  "features": ["web-search", "database"],
+  "message": "Check current prices for {products_or_services}. Compare with the last recorded prices in the database. Save new prices and flag any changes greater than {threshold}%.",
+  "placeholders": [
+    { "key": "products_or_services", "label": "What to track", "example": "iPhone 16 Pro, MacBook Air M4", "required": true },
+    { "key": "threshold", "label": "Alert threshold (%)", "example": "5", "required": false }
+  ],
+  "suggestedSchedule": { "type": "interval", "everyMs": 21600000 },
+  "suggestedOutputs": {
+    "database": { "suggestedTable": "price_history", "suggestedColumns": ["item", "price", "source", "change_pct", "checked_at"] }
+  },
+  "tags": ["prices", "monitoring", "alerts"],
+  "popular": true
+}

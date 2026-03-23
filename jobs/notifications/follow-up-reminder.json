@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "follow-up-reminder",
+  "name": "Follow-up Reminder",
+  "description": "Check the database for pending follow-ups and overdue items, then prepare reminders.",
+  "category": "notifications",
+  "features": ["database"],
+  "message": "Check the database for any items due for follow-up today or overdue. For each item, prepare a reminder with the item details, who it's for, and the original due date.",
+  "placeholders": [],
+  "suggestedSchedule": { "type": "daily", "time": "09:00" },
+  "suggestedOutputs": {},
+  "tags": ["reminders", "follow-up", "alerts"]
+}

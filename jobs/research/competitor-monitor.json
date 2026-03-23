@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "competitor-monitor",
+  "name": "Competitor Monitor",
+  "description": "Track competitor activity across the web — pricing changes, product launches, press mentions.",
+  "category": "research",
+  "features": ["web-search", "database"],
+  "message": "Research the latest activity from {competitors}. Check for pricing changes, new product announcements, press releases, and social media updates.",
+  "placeholders": [
+    { "key": "competitors", "label": "Competitors to track", "example": "Acme Corp, Globex, Initech", "required": true }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "09:00", "days": [1] },
+  "suggestedOutputs": {
+    "database": { "suggestedTable": "competitor_updates", "suggestedColumns": ["competitor", "type", "summary", "source", "date"] }
+  },
+  "tags": ["competitors", "tracking", "intel"],
+  "popular": true
+}

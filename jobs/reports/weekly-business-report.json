@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "weekly-business-report",
+  "name": "Weekly Business Report",
+  "description": "Query your database for key metrics, generate a formatted report, and save it as a document.",
+  "category": "reports",
+  "features": ["database", "files"],
+  "message": "Query the database for this week's key business metrics: {metrics}. Compare with last week. Generate a professional report with sections for each metric, trends, and highlights.",
+  "placeholders": [
+    { "key": "metrics", "label": "Metrics to include", "example": "revenue, new users, churn rate", "required": true }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "17:00", "days": [5] },
+  "suggestedOutputs": {
+    "document": { "type": "docx", "suggestedFolder": "/reports" }
+  },
+  "tags": ["report", "metrics", "weekly"],
+  "popular": true
+}

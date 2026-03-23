@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiOrchestra/orchestra-jobs-catalogue/schema/job-template.schema.json",
+  "title": "Orchestra Job Template",
+  "description": "Schema for job templates in the Orchestra Jobs Catalogue. Each template defines a single-step automated task that an agent executes on schedule or on demand.",
+  "type": "object",
+  "required": ["id", "name", "description", "category", "features", "message", "placeholders", "suggestedSchedule", "suggestedOutputs", "tags"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Unique identifier. Lowercase, hyphens only. e.g., 'daily-news-digest'"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 60,
+      "description": "Display name shown to the user. Short, descriptive."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 200,
+      "description": "What this job does, in plain language. No technical jargon. Written for non-technical users."
+    },
+    "category": {
+      "type": "string",
+      "enum": ["research", "reports", "content", "data", "notifications", "productivity"],
+      "description": "Category for grouping in the catalogue UI."
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["web-search", "database", "files", "channels", "design", "voice"]
+      },
+      "description": "Capabilities this job uses. Skills like web-search and design are requirements (must be installed). Database and files are optional outputs (injected into the prompt)."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 20,
+      "description": "The prompt instruction the agent receives. May contain {placeholders} that the user fills in before creating the job. This is the core of what the agent will do. Write it as a clear, complete instruction. Do NOT include output instructions here — those are injected automatically based on the user's output preferences (save to database, generate document)."
+    },
+    "placeholders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "label", "example", "required"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z_]+$",
+            "description": "Variable name used in the message as {key}. Lowercase with underscores."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label shown in the UI. e.g., 'Topics to track'"
+          },
+          "example": {
+            "type": "string",
+            "description": "Example value shown as placeholder text. e.g., 'AI, fintech, SaaS'"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether this placeholder must be filled before the job can be created."
+          }
+        }
+      },
+      "description": "User-configurable parameters. Each {key} in the message maps to a placeholder the user fills in."
+    },
+    "suggestedSchedule": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["daily", "weekly", "interval", "manual"],
+          "description": "Schedule type. 'manual' means run-on-demand only (no automatic schedule)."
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$",
+          "description": "Time of day in HH:MM format. Used for daily and weekly schedules."
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "description": "Days of the week for weekly schedule. 0=Sunday, 1=Monday, ..., 6=Saturday."
+        },
+        "everyMs": {
+          "type": "integer",
+          "minimum": 60000,
+          "description": "Interval in milliseconds for interval schedule. Minimum 1 minute (60000)."
+        }
+      },
+      "description": "Suggested schedule pre-filled when the user creates a job from this template. The user can change it."
+    },
+    "suggestedOutputs": {
+      "type": "object",
+      "properties": {
+        "database": {
+          "type": "object",
+          "required": ["suggestedTable", "suggestedColumns"],
+          "properties": {
+            "suggestedTable": {
+              "type": "string",
+              "description": "Suggested database table name. e.g., 'news_items'"
+            },
+            "suggestedColumns": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Suggested column names for the table. e.g., ['title', 'source', 'summary', 'date']"
+            }
+          },
+          "description": "If this job typically saves structured data, suggest a table name and columns. The user can toggle this on/off and change the table."
+        },
+        "document": {
+          "type": "object",
+          "required": ["type", "suggestedFolder"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["pdf", "docx", "xlsx", "md"],
+              "description": "Suggested document format."
+            },
+            "suggestedFolder": {
+              "type": "string",
+              "description": "Suggested folder path for saving the document. e.g., '/reports'"
+            }
+          },
+          "description": "If this job typically generates a document, suggest the format and folder. The user can toggle this on/off and change the settings."
+        }
+      },
+      "description": "Suggested output preferences pre-filled when creating from this template. These are optional — the user decides whether to enable database saving or document generation."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "maxItems": 5,
+      "description": "Tags for search and filtering. 1-5 lowercase keywords."
+    },
+    "popular": {
+      "type": "boolean",
+      "description": "Whether this template is featured in the 'Popular' section of the catalogue."
+    }
+  }
+}
