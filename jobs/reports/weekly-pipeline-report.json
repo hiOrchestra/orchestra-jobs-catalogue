@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "weekly-pipeline-report",
+  "name": "Weekly Pipeline Report",
+  "description": "Summarize the sales pipeline: new opportunities, deals advanced, stuck deals, and what to push next week.",
+  "category": "reports",
+  "features": ["database", "files"],
+  "message": "Build the weekly pipeline report. Query the database for {pipeline_source} and summarize: (1) new opportunities added this week, (2) deals that advanced stages, (3) deals stuck for {stuck_threshold_days}+ days with no activity, (4) top {top_deals_count} deals by value with the next step for each. Compare weekly totals against last week (count and value). Close with a short recommended-actions list for the owner to push next week.",
+  "placeholders": [
+    { "key": "pipeline_source", "label": "Pipeline source", "example": "deals table, HubSpot export", "required": true },
+    { "key": "stuck_threshold_days", "label": "Stuck threshold (days)", "example": "14", "required": false },
+    { "key": "top_deals_count", "label": "Top deals to highlight", "example": "5", "required": false }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "17:00", "days": [5] },
+  "suggestedOutputs": {
+    "document": { "type": "docx", "suggestedFolder": "/reports/pipeline" }
+  },
+  "tags": ["pipeline", "sales", "weekly", "owner"],
+  "popular": true
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "longform-to-posts",
+  "name": "Long-form to Social Posts",
+  "description": "Repurpose a blog post, podcast, or video transcript into a batch of short social posts ready to schedule.",
+  "category": "content",
+  "features": ["web-search", "files"],
+  "message": "Take the source content at {source} (fetch it if a URL was given) and produce {count} social posts for {platforms}. Pull the strongest ideas, quotes, and stats — one idea per post, never recycle the same phrasing twice. Write each in {tone} voice and tag with the target platform. For any post where a visual would clearly strengthen it, add a one-line caption suggestion for the asset. Lead with the post that would hook the audience hardest.",
+  "placeholders": [
+    { "key": "source", "label": "Source content", "example": "https://orchestra.com/blog/post-slug", "required": true },
+    { "key": "platforms", "label": "Platforms", "example": "LinkedIn, Twitter", "required": true },
+    { "key": "count", "label": "Number of posts", "example": "8", "required": false },
+    { "key": "tone", "label": "Tone", "example": "founder voice, plain English", "required": false }
+  ],
+  "suggestedSchedule": { "type": "manual" },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/content/social" }
+  },
+  "tags": ["repurpose", "social", "drafting"]
+}

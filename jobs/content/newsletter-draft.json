@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "newsletter-draft",
+  "name": "Newsletter Draft",
+  "description": "Draft a weekly newsletter combining your top updates, curated industry news, and a closing CTA — ready for review before sending.",
+  "category": "content",
+  "features": ["web-search", "files"],
+  "message": "Draft this week's newsletter for {brand}. Structure: (1) a short intro paragraph in {tone} voice, (2) {sections_count} themed sections covering {themes}, (3) a curated 'around the web' block with 3 links found via web search that would actually matter to {audience}, with one-sentence takes — not summaries, (4) a closing CTA pointing to {primary_cta}. Aim for {length_words} words total. Put 3 subject-line options at the very top.",
+  "placeholders": [
+    { "key": "brand", "label": "Brand or sender", "example": "Orchestra", "required": true },
+    { "key": "themes", "label": "Themes for this issue", "example": "agent reliability, founder lessons", "required": true },
+    { "key": "audience", "label": "Audience", "example": "B2B SaaS operators", "required": true },
+    { "key": "primary_cta", "label": "Primary CTA", "example": "Book a demo at orchestra.com/demo", "required": true },
+    { "key": "tone", "label": "Tone", "example": "casual, opinionated", "required": false },
+    { "key": "sections_count", "label": "Number of sections", "example": "3", "required": false },
+    { "key": "length_words", "label": "Target word count", "example": "600", "required": false }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "09:00", "days": [4] },
+  "suggestedOutputs": {
+    "document": { "type": "md", "suggestedFolder": "/content/newsletter" }
+  },
+  "tags": ["newsletter", "email", "weekly", "drafting"],
+  "popular": true
+}

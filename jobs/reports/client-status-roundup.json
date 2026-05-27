@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "client-status-roundup",
+  "name": "Client Status Roundup",
+  "description": "Per-client snapshot: what shipped, what is in progress, blockers, and next milestone — for service teams running multiple accounts.",
+  "category": "reports",
+  "features": ["database", "files"],
+  "message": "Build a {period} client status roundup covering {clients}. For each client, write ~5 lines: (1) what was delivered this {period}, (2) what is in progress and the owner, (3) anything blocked or waiting on the client, (4) the next planned milestone with date. End each section with a one-line health rating (Green / Yellow / Red) and a one-line action for the account lead. Keep tone direct — this report goes to the founder, not the client.",
+  "placeholders": [
+    { "key": "clients", "label": "Clients to include", "example": "Acme, Globex, Initech", "required": true },
+    { "key": "period", "label": "Reporting period", "example": "week", "required": false }
+  ],
+  "suggestedSchedule": { "type": "weekly", "time": "08:00", "days": [1] },
+  "suggestedOutputs": {
+    "document": { "type": "docx", "suggestedFolder": "/reports/clients" }
+  },
+  "tags": ["clients", "status", "weekly", "agency"]
+}
