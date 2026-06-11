@@ -1,0 +1,83 @@
+{
+  "id": "real-estate/owner-prospecting",
+  "name": "Owner Prospecting Sequence",
+  "description": "Runs personalized outreach to new property owner leads (e.g. FSBO owners, referrals). Researches the property and owner, drafts a tailored prospecting email, presents for review, sends on approval, and schedules a follow-up in 7 days.",
+  "domain": "real-estate",
+  "icon": "🏠",
+  "tags": [
+    "prospecting",
+    "owner",
+    "outreach",
+    "fsbo",
+    "valuation",
+    "sequence"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 12,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "ownerName",
+      "description": "Prospective owner's name (or best guess)"
+    },
+    {
+      "name": "ownerEmail",
+      "description": "Owner's email address"
+    },
+    {
+      "name": "ownerPhone",
+      "description": "Owner's phone number (optional)"
+    },
+    {
+      "name": "propertyAddress",
+      "description": "Property address"
+    },
+    {
+      "name": "source",
+      "description": "How this lead was identified",
+      "default": "manual"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent's full name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent's email address"
+    },
+    {
+      "name": "agentPhone",
+      "description": "Agent's phone"
+    },
+    {
+      "name": "calendarLink",
+      "description": "Calendly link for booking a valuation meeting"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Research the property and owner for a prospecting outreach. The property is at {{propertyAddress}}, the owner is {{ownerName}} ({{ownerEmail}}), and the lead source is {{source}}. Check whether the property is listed on Idealista or Fotocasa and note price, days on market, photo quality, and listing quality, whether it appears on multiple portals (self-managed), the neighborhood's average price per square meter and recent sales activity, and any professional context on the owner. Produce structured findings including a recommended prospecting angle and an estimated property value."
+    },
+    {
+      "type": "delegate",
+      "task": "Draft a highly personalized prospecting email from {{agentName}} to {{ownerName}} offering a free property valuation and expert listing service, using the research. Keep it under 150 words in Spanish, never pushy and value-first, reference something specific about their property or situation, lead with what the owner gains, and end with a low-friction call to action to book a free valuation via {{calendarLink}} or reply. Produce a subject line and body, plus a separate subject and body for a 7-day follow-up if they do not respond, and a one-sentence note on the personalization angle used."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Prospecting email for {{ownerName}} ({{propertyAddress}}) is ready. Key hook shown below. Approve to send the outreach email and schedule a 7-day follow-up reminder."
+    },
+    {
+      "type": "delegate",
+      "task": "Send the prospecting email to {{ownerName}} at {{ownerEmail}} using the drafted subject and body, signing as {{agentName}} with {{agentPhone}} and including the {{calendarLink}} (omit the booking line if no link is set). Record the sent email so the follow-up can reference it."
+    },
+    {
+      "type": "delegate",
+      "task": "Set up follow-up tracking for {{ownerName}}. Create or update their contact with name {{ownerName}}, email {{ownerEmail}}, phone {{ownerPhone}}, a prospect label, and a note that prospecting started for {{propertyAddress}} via {{source}} with the first email sent today. Create a calendar reminder in 7 days for {{agentEmail}} titled as a follow-up for {{ownerName}} at {{propertyAddress}}, with the prepared follow-up body in the description and the agent and Calendly details filled in. If a Prospects sheet exists, append a row with today's date, owner name and email, property address, source, an outreach-sent status, and a follow-up date 7 days out."
+    }
+  ]
+}

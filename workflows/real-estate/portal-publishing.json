@@ -1,0 +1,76 @@
+{
+  "id": "real-estate/portal-publishing",
+  "name": "Portal Listing Publisher",
+  "description": "Publishes or updates a property listing to Idealista and Fotocasa. Gathers property data from Drive, formats the title and description per portal specs, presents for review and approval, then publishes to each portal and logs the resulting URLs.",
+  "domain": "real-estate",
+  "icon": "🏠",
+  "tags": [
+    "publishing",
+    "listing",
+    "idealista",
+    "fotocasa",
+    "portal",
+    "marketing"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "propertyRef",
+      "description": "Internal property reference code"
+    },
+    {
+      "name": "propertyAddress",
+      "description": "Full property address"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder ID containing property photos, floor plan, and data sheet"
+    },
+    {
+      "name": "portals",
+      "description": "Comma-separated list of portals to publish to",
+      "default": "idealista,fotocasa"
+    },
+    {
+      "name": "operation",
+      "description": "Publish a new listing or update an existing one",
+      "default": "publish"
+    },
+    {
+      "name": "agentName",
+      "description": "Listing agent's name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Listing agent's email"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Compile all data needed to publish property {{propertyRef}} at {{propertyAddress}} to the portals, from the Drive folder {{driveFolderId}}. Read the data sheet for specs (size, rooms, floor, year built, orientation, features, price), list every photo with shareable links, check for a floor plan and an energy certificate, and look up comparable nearby listings to validate the price. Produce structured property specs, the photo list, floor plan and energy certificate references, and a price validation."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a Spanish real estate copywriter, create optimized listing content for Idealista and Fotocasa from the property data. Write Spanish titles within each portal's character limit (60 for Idealista, 70 for Fotocasa), descriptions of 800–1200 characters highlighting unique features, neighborhood strengths, and transport links, tag relevant features using each portal's standard list, and naturally include common search terms for portal SEO. Flag any missing required data that would block publishing and indicate whether the listing is ready to publish."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Listing content for {{propertyRef}} ({{operation}}) is ready for {{portals}}. Review titles, descriptions, and price below. Approve to publish to portals. Deny to revise (re-run with updated Drive data)."
+    },
+    {
+      "type": "delegate",
+      "task": "Publish the listing to each portal in {{portals}} for operation {{operation}} (publish a new listing or update an existing one), using the formatted content. For each portal, if its publishing integration is available, create or update the listing and attach the photos via their shareable links; otherwise save a detailed listing draft to the Drive folder {{driveFolderId}} with all the formatted content and photo links so the agent can paste it manually. Report each portal's status and the resulting listing or draft URL."
+    },
+    {
+      "type": "delegate",
+      "task": "Verify and log the publishing results. Check that each published listing URL loads. If a Listings sheet exists, update or add a row for {{propertyRef}} with the address {{propertyAddress}}, the operation {{operation}}, today's publish date, and all listing URLs. Send a brief confirmation email to {{agentEmail}} listing the portal URLs or draft paths for {{propertyRef}}. Summarize what was published and any issues."
+    }
+  ]
+}

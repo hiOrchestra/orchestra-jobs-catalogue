@@ -1,0 +1,82 @@
+{
+  "id": "marketing/growth-experiment",
+  "name": "Growth Experiment Design & Launch",
+  "description": "Formalizes a growth experiment from hypothesis to launch. Validates the idea against prior art and benchmarks, produces a full experiment design doc (control, variant, metrics, success criteria, pre-mortem, decision framework), saves to Drive, and schedules review reminders.",
+  "domain": "marketing",
+  "icon": "📣",
+  "tags": [
+    "growth",
+    "experiment",
+    "ab-test",
+    "referral",
+    "viral",
+    "funnel",
+    "analytics",
+    "hypothesis"
+  ],
+  "requiredSkills": [
+    "exa-web-search"
+  ],
+  "difficulty": "advanced",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "hypothesis",
+      "description": "One-sentence experiment hypothesis"
+    },
+    {
+      "name": "experimentType",
+      "description": "a-b-test | referral-program | new-channel | onboarding-change | viral-loop | pricing-test | content-experiment",
+      "default": "a-b-test"
+    },
+    {
+      "name": "targetMetric",
+      "description": "Single north star metric this experiment moves"
+    },
+    {
+      "name": "audience",
+      "description": "Who is in the experiment"
+    },
+    {
+      "name": "durationDays",
+      "description": "Planned experiment duration in days",
+      "default": "14"
+    },
+    {
+      "name": "minimumEffect",
+      "description": "Minimum detectable effect to declare a winner"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent's name"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder for saving the experiment doc"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Research and validate the growth hypothesis '{{hypothesis}}' (experiment type: {{experimentType}}, target metric: {{targetMetric}}) before designing it. Find case studies of similar experiments across industries, benchmark improvement rates for this type of experiment, common failure modes and confounding variables, and the estimated sample size needed for statistical significance at 95% confidence for a '{{minimumEffect}}' effect. Also search for counter-evidence where the hypothesis backfired or had no effect. Rate the hypothesis validity (strong, moderate, or weak) with rationale, and return the supporting and counter evidence, estimated sample size, confounding risks, and a recommendation."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a growth experimentation specialist, design a rigorous, production-ready experiment for hypothesis '{{hypothesis}}' (type {{experimentType}}, target metric {{targetMetric}}, audience '{{audience}}', duration {{durationDays}} days, minimum effect '{{minimumEffect}}'), informed by the prior-art research. Apply the scientific method (hypothesis, control, variant, measurement, decision rule) and produce an experiment name, rationale citing prior art, the control baseline, the exact variant change, traffic split, primary and secondary metrics, specific success and failure criteria, numbered implementation steps, tracking setup, a pre-mortem of what could invalidate it with mitigations, and a ship/iterate/kill decision framework. Be specific enough that an engineer could implement it without further clarification."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Experiment design for '{{hypothesis}}' is ready — the validity rating and experiment name are shown. Approve to save the full design doc to Drive and create review reminders, or deny if the hypothesis needs revision."
+    },
+    {
+      "type": "delegate",
+      "task": "Create a detailed experiment design document in Google Drive from the approved design. Create a Google Doc in folder '{{driveFolderId}}' (Drive root if empty) named with the experiment name and today's date, structured with sections for Overview, Experiment Design, Metrics, Implementation Steps, Tracking Setup, Pre-Mortem, Decision Framework, a blank Results section, and Prior Art (the supporting and counter evidence). Also create a companion Google Sheet named 'Experiment Tracker' with columns for date, metric, control value, variant value, lift percent, sample size, p-value, and status. Return both URLs."
+    },
+    {
+      "type": "delegate",
+      "task": "Create calendar checkpoints for the experiment over its {{durationDays}}-day duration from today. Add a midpoint event for {{agentName}} at the halfway point titled 'Experiment Midpoint Check' reminding to review the tracker sheet, watch for early stopping signals, and check for sample ratio mismatch. Add a final-analysis event one day after the experiment ends titled 'Experiment Results' reminding to run the statistical significance calculation, fill in the Results section, and make the ship/iterate/kill decision. Return a confirmation."
+    }
+  ]
+}

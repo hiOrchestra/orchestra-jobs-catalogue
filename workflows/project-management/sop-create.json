@@ -1,0 +1,72 @@
+{
+  "id": "project-management/sop-create",
+  "name": "SOP Create",
+  "description": "Turns a process description into a formal Standard Operating Procedure document. Researches best practices and common failure modes, drafts the full SOP with step-by-step instructions, quality checkpoints, escalation paths, and a review cycle, then saves to Drive and notifies reviewers.",
+  "domain": "project-management",
+  "icon": "📋",
+  "tags": [
+    "sop",
+    "process",
+    "documentation",
+    "operations",
+    "quality",
+    "procedures",
+    "training"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "processName",
+      "description": "Name of the process to document"
+    },
+    {
+      "name": "processBrief",
+      "description": "Description of what the process does and why it matters"
+    },
+    {
+      "name": "responsibleRole",
+      "description": "Role responsible for executing this process"
+    },
+    {
+      "name": "frequency",
+      "description": "daily | weekly | monthly | per-project | as-needed",
+      "default": "as-needed"
+    },
+    {
+      "name": "reviewerEmails",
+      "description": "Comma-separated emails to notify when SOP is published"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder for saving the SOP"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Research best practices for the process {{processName}} (context: {{processBrief}}; responsible role: {{responsibleRole}}). Find industry-standard approaches used by best-in-class teams, common failure modes when the process is followed poorly or not at all, quality checkpoints high-performing teams use at key steps, any compliance or regulatory considerations, automation opportunities, and suggested prerequisites."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as an operations excellence specialist, draft a production-ready Standard Operating Procedure (version 1.0) for {{processName}} (description: {{processBrief}}; responsible role: {{responsibleRole}}; frequency: {{frequency}}), using the best-practices research. Write it so a new team member with no prior experience could follow it correctly on the first attempt: every step has a clear input, action, and output; quality checks are specific and verifiable; and escalation paths name a role rather than a person. Include purpose, scope, prerequisites, numbered steps, quality control with success criteria and checkpoints, common issues with causes and resolutions, the escalation path, required documentation, and a review cycle. Keep it concise."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "SOP draft for {{processName}} (v1.0) is ready. Review the number of steps and quality checkpoints. Approve to save as a Google Doc and notify reviewers. Deny if the process description needs adjustment."
+    },
+    {
+      "type": "delegate",
+      "task": "Create the official SOP document. Build a formatted Google Doc in folder {{driveFolderId}} (Drive root if empty) named 'SOP — {{processName}} — v1.0' with clear headings, numbered steps showing input/action/output/quality-check, a prerequisites table, a common-issues table, and a footer with version, responsible role, review cycle, and created date. Make it shareable with comment access and capture the shareable URL. If {{reviewerEmails}} is set, email each reviewer a publication notice with the doc URL and purpose summary, asking them to review and comment within 5 business days, signed as {{agentName}}. Return the doc URL and who it was shared with."
+    }
+  ]
+}

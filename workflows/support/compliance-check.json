@@ -1,0 +1,86 @@
+{
+  "id": "support/compliance-check",
+  "name": "Compliance Check",
+  "description": "Reviews business content, data handling, website or contracts for compliance with applicable regulations (GDPR, CCPA, HIPAA, etc.). Cites specific regulatory articles for every finding, flags violations with severity, and produces a prioritised remediation plan. Saves to Drive and optionally alerts recipients.",
+  "domain": "support",
+  "icon": "🛟",
+  "tags": [
+    "compliance",
+    "gdpr",
+    "ccpa",
+    "hipaa",
+    "legal",
+    "privacy",
+    "data-handling",
+    "regulations",
+    "audit",
+    "risk"
+  ],
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "difficulty": "advanced",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "clientName",
+      "description": "Client or business name"
+    },
+    {
+      "name": "checkType",
+      "description": "What to check: content | data-handling | contract | marketing | full",
+      "default": "full"
+    },
+    {
+      "name": "regulations",
+      "description": "Comma-separated applicable regulations: gdpr,ccpa,hipaa,sox,pci-dss,ftc,can-spam",
+      "default": "gdpr,ccpa"
+    },
+    {
+      "name": "jurisdictions",
+      "description": "Operating jurisdictions: eu,us,uk,canada",
+      "default": "us,eu"
+    },
+    {
+      "name": "sourceContent",
+      "description": "Google Drive doc URL/ID or folder with content/contracts to review"
+    },
+    {
+      "name": "websiteUrl",
+      "description": "Website URL to check for privacy policy, consent, and cookie compliance"
+    },
+    {
+      "name": "recipientEmails",
+      "description": "Comma-separated recipients for the report"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the compliance report"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather the content and research the regulatory requirements for a compliance check on {{clientName}}, with check type {{checkType}}, regulations {{regulations}} and jurisdictions {{jurisdictions}}. If the source content {{sourceContent}} is set, read the Drive doc or folder and extract all text, data handling statements, consent mechanisms and contractual terms. If the website {{websiteUrl}} is set, find its privacy policy, cookie notice, terms of service and any data collection forms. Research the current requirements for the named regulations in those jurisdictions, any recent enforcement actions or guidance updates, and the specific requirements for this check type. For each regulation, extract the requirements relevant to this check type and jurisdiction, and note the data collection points, consent mechanisms and any flags."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a legal compliance specialist, analyse compliance for {{clientName}} with check type {{checkType}}, regulations {{regulations}} and jurisdictions {{jurisdictions}}. Assign an overall status of COMPLIANT, PARTIAL or NON-COMPLIANT, write a short non-legal executive summary, give per-regulation results with status and critical/high counts, list findings each citing the specific regulatory article with severity, impact, fix and effort, and provide a prioritised remediation plan. Cite a specific article for every finding, never speculate beyond the evidence and flag data gaps, treat pre-ticked or buried-opt-out consent as a critical GDPR violation, treat undefined or excessive data retention as high severity under GDPR Article 5(1)(e), and where GDPR and CCPA conflict flag both and recommend the stricter standard."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "The compliance check for \"{{clientName}}\" ({{regulations}} / {{jurisdictions}}) is complete. The status and critical findings are shown below. Approve to save the full report to Drive. Deny if the source content was incomplete."
+    },
+    {
+      "type": "delegate",
+      "task": "Save the approved compliance check report for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the client, the {{checkType}} and today's date, formatted with the compliance status badge, the executive summary, a per-regulation results table, a findings table sorted by severity showing the cited articles, and the remediation plan as a numbered checklist. If {{recipientEmails}} is set, email the executive summary, status and critical findings with a link to the doc. Report back all URLs."
+    }
+  ]
+}

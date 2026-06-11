@@ -1,0 +1,82 @@
+{
+  "id": "project-management/spec-to-tasks",
+  "name": "Spec to Tasks",
+  "description": "Converts a project specification into a granular, actionable task list. First surfaces spec gaps and ambiguities for resolution, then generates tasks with acceptance criteria, effort estimates, and dependencies. Two approval gates. Saves to Doc + Sheet and optionally pushes to Linear/Jira.",
+  "domain": "project-management",
+  "icon": "📋",
+  "tags": [
+    "spec",
+    "tasks",
+    "breakdown",
+    "acceptance-criteria",
+    "estimates",
+    "scope",
+    "development",
+    "planning"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "advanced",
+  "estimatedMinutes": 12,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "projectName",
+      "description": "Project name"
+    },
+    {
+      "name": "specSource",
+      "description": "Spec text or Google Drive doc URL/ID"
+    },
+    {
+      "name": "techStack",
+      "description": "Technology stack if known — e.g. 'Next.js, Tailwind, Supabase'"
+    },
+    {
+      "name": "deadline",
+      "description": "Target deadline if known"
+    },
+    {
+      "name": "taskGranularity",
+      "description": "Max task size: 30min | 2h | half-day",
+      "default": "2h"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder for saving the task list"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Read and parse the project specification for {{projectName}}. If {{specSource}} is a Google Drive URL or file ID, load the full document; otherwise treat it as the spec text. Produce a clean structured representation: every distinct feature or page explicitly mentioned (quoted, with no added features), technical requirements (data models, integrations, APIs, third-party services), design requirements (UI/UX constraints, brand or component library, responsive needs), the tech stack (from the spec or {{techStack}}), the target timeline (from the spec or {{deadline}}), anything explicitly out of scope, and the full raw spec text. Mark anything inferred versus explicitly stated."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a senior PM enforcing strict scope discipline, do a rigorous review of the parsed spec for {{projectName}} to find what is missing or unclear before any task is written. Identify critical gaps that would block implementation, ambiguities with multiple valid interpretations (quoting the ambiguous text), scope-creep risks from vague phrases, technical unknowns needing investigation before estimation, and assumptions the PM must make to proceed. For each gap or ambiguity provide one crisp question for the spec owner, assign a spec quality score from 1-10, and judge whether the spec is ready to proceed."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Spec analysis for {{projectName}} is complete. Review the spec quality score and the list of gaps and ambiguities. The stated assumptions will be treated as confirmed if you approve, and for any critical gap you can answer it in a follow-up message before approving. Approve to proceed with task generation. Deny if the spec needs to be revised first."
+    },
+    {
+      "type": "delegate",
+      "task": "Generate a complete, actionable task list for {{projectName}} from the spec and gap analysis, with a maximum task size of {{taskGranularity}} and using tech stack {{techStack}} for file paths, framework-specific notes, and component names. Every task must reference the spec requirement it implements, with no features beyond the spec. Write acceptance criteria that are testable without interpretation, group tasks into phases (Setup, Core Features by area, Integration, Testing & QA, Deployment), list dependencies, give estimates within the granularity (splitting anything larger), and mark as BLOCKED any task depending on an unresolved gap pending spec clarification."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Task list for {{projectName}} is ready. Review the task count and phase breakdown. Approve to save as a Google Doc and Sheet and optionally push to Linear/Jira. Deny if task scope or estimates need revision."
+    },
+    {
+      "type": "delegate",
+      "task": "Save the task list for {{projectName}}. Create a Google Doc in folder {{driveFolderId}} (Drive root if empty) named for the project and date, with a heading per phase and each task as a checkbox item showing title, description, bulleted acceptance criteria, effort, dependencies, spec reference, and any BLOCKED flag. Create a 'Task Tracker' Google Sheet with columns for phase, task, description, acceptance criteria, effort, dependencies, spec ref, status, assignee, and notes, pre-populated with status Backlog. If a Linear or Jira tool is available, create all tasks there grouped by phase. Return all URLs and a summary of total tasks, blocked tasks, and estimated effort by phase."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "support/infrastructure-health-check",
+  "name": "Infrastructure Health Check",
+  "description": "Checks system health across uptime, performance, security, costs and backups, identifies issues and drift from best practices, scores each area 1-10, and produces a prioritised remediation plan with rollback procedures. Alerts on critical findings and saves to Drive on approval.",
+  "domain": "support",
+  "icon": "🛟",
+  "tags": [
+    "infrastructure",
+    "reliability",
+    "uptime",
+    "security",
+    "performance",
+    "costs",
+    "backups",
+    "health-check",
+    "devops"
+  ],
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "difficulty": "advanced",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "systemName",
+      "description": "System or application name"
+    },
+    {
+      "name": "checkAreas",
+      "description": "Comma-separated: uptime,performance,security,costs,backups,compliance",
+      "default": "uptime,performance,security,costs,backups"
+    },
+    {
+      "name": "cloudProviders",
+      "description": "Cloud provider(s): aws,gcp,azure,railway,digitalocean"
+    },
+    {
+      "name": "dataSourceId",
+      "description": "Drive folder or Sheet with infrastructure metrics/exports"
+    },
+    {
+      "name": "alertEmail",
+      "description": "Alert email for critical findings"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the health report"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Collect infrastructure health data for the system {{systemName}} across the check areas {{checkAreas}}, running on the cloud providers {{cloudProviders}}. If the data source {{dataSourceId}} is set, read the Drive folder or Sheet for exported metrics such as uptime logs, performance dashboards, cost reports, security scans and backup logs. Research current best practices for the {{cloudProviders}} stack, common security vulnerabilities, and benchmark uptime and performance targets for this type of system. For each area gather the relevant signals — uptime (availability, incidents, MTTR, SLA compliance), performance (p95/p99 latency, error rates, resource peaks, bottlenecks), security (open vulnerabilities, patch status, access issues, exposed ports), costs (spend trend, unused resources, right-sizing, anomalies), backups (last successful backup, coverage, recovery tests), and compliance (control gaps, audit trail, access reviews). Capture incidents with date, severity, duration and root cause, and flag anything notable."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as an infrastructure reliability specialist, produce an infrastructure health report for {{systemName}} across the check areas {{checkAreas}}. Assign an overall GREEN/AMBER/RED health rating, write a short non-technical executive summary, score each area from 1 to 10 with a status, and list findings with severity, impact, fix, a rollback procedure and effort, followed by a prioritised remediation plan. Put reliability and backup findings ahead of cost findings, treat exposed attack surfaces such as open ports, excessive permissions or unpatched CVEs as critical, never recommend a change without an undo path, never sacrifice uptime for cost savings, and treat a root cause recurring across incidents as a systemic issue."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "The infrastructure health check for \"{{systemName}}\" is complete. The overall health and critical findings are shown below. Approve to save the report to Drive. Deny if the metrics data looks incomplete or stale."
+    },
+    {
+      "type": "delegate",
+      "task": "Save the approved infrastructure health report for {{systemName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the system and today's date, formatted with the overall health badge, the executive summary, an area scores table, a findings table including the rollback column, and the remediation plan as a numbered checklist. If any finding is critical and {{alertEmail}} is set, send an alert email titled as a critical infrastructure alert for {{systemName}} listing only the critical findings with their fixes and rollback procedures. Report back all URLs."
+    }
+  ]
+}

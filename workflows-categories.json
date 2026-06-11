@@ -1,0 +1,47 @@
+[
+  {
+    "id": "real-estate",
+    "label": "Real Estate",
+    "labelKey": "categoryRealEstate",
+    "gradient": "linear-gradient(135deg, #1a3a2a 0%, #0d2e1e 50%, #163826 100%)",
+    "patternColor": "rgba(34, 197, 94, 0.07)",
+    "iconName": "Home",
+    "accent": "#22c55e"
+  },
+  {
+    "id": "marketing",
+    "label": "Marketing",
+    "labelKey": "categoryMarketing",
+    "gradient": "linear-gradient(135deg, #3a2a1a 0%, #2e1a0d 50%, #382516 100%)",
+    "patternColor": "rgba(251, 146, 60, 0.07)",
+    "iconName": "Megaphone",
+    "accent": "#fb923c"
+  },
+  {
+    "id": "paid-media",
+    "label": "Paid Media",
+    "labelKey": "categoryPaidMedia",
+    "gradient": "linear-gradient(135deg, #1a2a3a 0%, #0d1a2e 50%, #162538 100%)",
+    "patternColor": "rgba(59, 130, 246, 0.07)",
+    "iconName": "BarChart3",
+    "accent": "#3b82f6"
+  },
+  {
+    "id": "project-management",
+    "label": "Project Management",
+    "labelKey": "categoryProjectManagement",
+    "gradient": "linear-gradient(135deg, #2a2a3a 0%, #1a1a2e 50%, #252538 100%)",
+    "patternColor": "rgba(99, 102, 241, 0.07)",
+    "iconName": "ClipboardList",
+    "accent": "#6366f1"
+  },
+  {
+    "id": "support",
+    "label": "Support & Operations",
+    "labelKey": "categorySupport",
+    "gradient": "linear-gradient(135deg, #1a3a3a 0%, #0d2e2e 50%, #163838 100%)",
+    "patternColor": "rgba(20, 184, 166, 0.07)",
+    "iconName": "LifeBuoy",
+    "accent": "#14b8a6"
+  }
+]

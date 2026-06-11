@@ -1,0 +1,82 @@
+{
+  "id": "marketing/engagement-monitor",
+  "name": "Engagement Monitor",
+  "description": "Scans for brand mentions across Twitter/X, Instagram, and LinkedIn. Classifies each mention, drafts contextual replies, presents for review, and sends approved responses. Escalates urgent complaints via email. Logs all engagement to a tracking sheet.",
+  "domain": "marketing",
+  "icon": "📣",
+  "tags": [
+    "engagement",
+    "mentions",
+    "community",
+    "moderation",
+    "twitter",
+    "instagram",
+    "linkedin",
+    "replies",
+    "crm"
+  ],
+  "requiredSkills": [
+    "twitter",
+    "instagram",
+    "linkedin"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "brandName",
+      "description": "Brand name to search for"
+    },
+    {
+      "name": "brandHandles",
+      "description": "Comma-separated social handles e.g. '@mybrand'"
+    },
+    {
+      "name": "platforms",
+      "description": "Comma-separated: twitter,instagram,linkedin",
+      "default": "twitter,instagram"
+    },
+    {
+      "name": "lookbackHours",
+      "description": "Hours back to search (should match cron interval)",
+      "default": "3"
+    },
+    {
+      "name": "brandVoice",
+      "description": "Brand voice for responses",
+      "default": "helpful, authentic, and conversational"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent's name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent's email for urgent escalation alerts"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Scan for brand mentions of {{brandName}} (handles: {{brandHandles}}) across the platforms '{{platforms}}', looking back {{lookbackHours}} hours. On Twitter, check mentions and notifications and also search for non-tagged mentions; on Instagram, check comments on recent posts and the DM inbox; on LinkedIn, check company page notifications, post comments, and message requests. For each mention captured, record the platform, post or comment ID, author handle and display name, mention text, post URL, and timestamp. Return a total count and the list of mentions."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as community manager for {{brandName}} in the '{{brandVoice}}' voice, classify each mention and draft a reply. Classify as positive-praise, question, complaint, negative-non-complaint, neutral-mention, or spam-or-irrelevant, and assign a priority. For each non-spam mention, draft a human-sounding reply (under 280 chars for Twitter, under 1000 for Instagram/LinkedIn): thank praise and add value, answer questions completely, acknowledge complaints first and offer to resolve in DMs without being defensive, and respond to misinformation calmly with facts. Mark an action for each (reply, dm, skip, or escalate) and include an escalation note where needed. Avoid templates and generic phrases."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Found mentions for {{brandName}} on '{{platforms}}'. Review the drafted replies (urgent items highlighted). Approve to send all non-skip replies, or deny to discard this batch (it will be picked up on the next run if still within the lookback window)."
+    },
+    {
+      "type": "delegate",
+      "task": "Send the approved responses for all mentions marked reply or dm, skipping those marked skip or escalate. Reply to each mention on its platform (Twitter as an in-reply-to, Instagram and LinkedIn on the comment or message), and open a DM to the author where the action is dm. For any mention marked escalate, email {{agentEmail}} with subject 'Urgent mention escalation — {{brandName}}' including the mention text and escalation note. Return counts of replies sent, DMs opened, and items escalated."
+    },
+    {
+      "type": "delegate",
+      "task": "Log this engagement monitoring run. Find a Google Sheet named 'Engagement Log' or 'Mentions' and, if present, append one row per mention with date, platform, author handle, classification, priority, a reply snippet, action, and status (sent/escalated/skipped). Also append a daily summary row with the total mention count and the sentiment breakdown. Return a confirmation."
+    }
+  ]
+}

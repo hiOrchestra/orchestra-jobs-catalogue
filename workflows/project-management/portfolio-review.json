@@ -1,0 +1,72 @@
+{
+  "id": "project-management/portfolio-review",
+  "name": "Portfolio Review",
+  "description": "Quarterly executive portfolio review: aggregates delivery and financial metrics across all active projects, assesses overall portfolio health, surfaces cross-project risks and strategic priorities for the next quarter. Produces a board-ready report sent to stakeholders and archived to Drive.",
+  "domain": "project-management",
+  "icon": "📋",
+  "tags": [
+    "portfolio",
+    "quarterly",
+    "executive",
+    "board",
+    "roi",
+    "delivery",
+    "strategy",
+    "priorities"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "advanced",
+  "estimatedMinutes": 12,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "portfolioName",
+      "description": "Portfolio or studio name"
+    },
+    {
+      "name": "reviewPeriod",
+      "description": "Review period description — e.g. 'Q1 2026'"
+    },
+    {
+      "name": "projectListSheetId",
+      "description": "Google Sheet ID with the project list and metrics"
+    },
+    {
+      "name": "portfolioDriveFolderId",
+      "description": "Google Drive folder containing project status docs"
+    },
+    {
+      "name": "stakeholderEmails",
+      "description": "Comma-separated exec/board recipient emails"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent email (reply-to)"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Aggregate portfolio-level data for {{portfolioName}} covering {{reviewPeriod}}. If {{projectListSheetId}} is set, read the project list and for each project extract status, budget allocated and spent, planned and actual end dates, deliverables completed versus planned, and any satisfaction rating. Search Gmail for project status reports, escalations, and red-flag emails from the period. If {{portfolioDriveFolderId}} is set, read the executive summaries of recent status reports there. Count projects by RAG status, on-time versus delayed, and total budget variance, and return per-project detail plus a portfolio summary."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as an executive-level portfolio strategist, compile a quarterly portfolio review for {{portfolioName}} covering {{reviewPeriod}} for a board/executive audience that reads only the executive summary. Assess overall portfolio health and delivery performance, calculate and interpret ROI where data allows, identify the 1-2 projects needing immediate executive intervention, surface strategic risks spanning multiple projects (resource concentration, dependency chains, key-person risk), and frame next-quarter priorities with investment rationale. Be precise with numbers. Produce an overall health score, executive summary, delivery performance and financial summaries, project highlights, portfolio risks, strategic recommendations, tiered next-quarter priorities, immediate actions required, and an email subject line."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Quarterly portfolio review for {{portfolioName}} ({{reviewPeriod}}) is ready. Review the overall health score and executive summary. Approve to send to executive stakeholders ({{stakeholderEmails}}) and save to Drive. Deny to revise — this goes to the board, so accuracy is critical."
+    },
+    {
+      "type": "delegate",
+      "task": "Distribute the quarterly portfolio review. Email {{stakeholderEmails}} with reply-to {{agentEmail}} and the report's subject line, leading with the executive summary and health score badge, then delivery performance and financial summary tables, the top 3 immediate actions in bold, a portfolio risks table, and next-quarter priorities by tier, kept readable in under 5 minutes and signed as {{agentName}}. Create a professionally formatted archival Google Doc in folder {{portfolioDriveFolderId}} (Drive root if empty) named 'Portfolio Review — {{portfolioName}} — {{reviewPeriod}}' with all sections. If {{projectListSheetId}} is set, append a row to a 'Portfolio Reviews' tab capturing the period, health score, on-time percentage, delivered count, ROI, and immediate-actions count. Return all URLs."
+    }
+  ]
+}

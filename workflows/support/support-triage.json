@@ -1,0 +1,84 @@
+{
+  "id": "support/support-triage",
+  "name": "Support Ticket Triage",
+  "description": "Scans incoming support emails, classifies tickets by type and urgency, drafts empathetic accurate responses, and presents them for review before sending. Escalates critical issues, schedules follow-ups, and logs all interactions to a tracking sheet.",
+  "domain": "support",
+  "icon": "🛟",
+  "tags": [
+    "support",
+    "tickets",
+    "triage",
+    "customer-service",
+    "email",
+    "escalation",
+    "csat",
+    "helpdesk",
+    "gmail"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 12,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "brandName",
+      "description": "Brand or product name used in responses"
+    },
+    {
+      "name": "gmailLabel",
+      "description": "Gmail label or search query for incoming support tickets",
+      "default": "inbox"
+    },
+    {
+      "name": "lookbackHours",
+      "description": "Hours back to look for unresponded tickets (should match cron interval)",
+      "default": "3"
+    },
+    {
+      "name": "productContext",
+      "description": "Brief description of the product and what can be resolved vs. escalated"
+    },
+    {
+      "name": "brandVoice",
+      "description": "Tone guide for responses",
+      "default": "helpful, empathetic, and clear"
+    },
+    {
+      "name": "escalationEmail",
+      "description": "Email for escalating critical or complex issues"
+    },
+    {
+      "name": "trackingSheetId",
+      "description": "Google Sheet ID for logging support interactions"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name (used in email signatures)"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent email (used to detect already-replied threads)"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Scan and classify incoming support tickets for {{brandName}}. Search the inbox using the label or query {{gmailLabel}} for unresponded support emails from the last {{lookbackHours}} hours, excluding any thread that already has a reply from {{agentEmail}}. For each email, extract the sender's name, email, subject, body, timestamp and any prior thread context, then classify the issue type (technical bug, account access, billing, feature request, complaint, general inquiry or praise), the urgency (critical, high, medium or low), and the customer's emotion. Identify what the customer is actually trying to accomplish, and note any mentioned deadlines, escalation threats or public/social visibility."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a support responder for {{brandName}}, draft a reply for each classified ticket in the brand voice {{brandVoice}}, using the product context {{productContext}} and signing as {{agentName}}. Lead with empathy before troubleshooting, name the specific issue to confirm understanding, and always give a clear next step. Aim to fully resolve in this email; for technical bugs acknowledge and give a realistic timeline or workaround, for billing resolve or escalate but never leave unresolved, for feature requests thank and log without over-promising, and for complaints validate and own the experience. Mark a ticket for escalation when it is critical, involves a legal threat or data breach, or comes from a repeat contact without resolution. Keep most replies to three to five sentences, using bulleted steps for technical issues, and produce a summary count by urgency."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Support triage for \"{{brandName}}\" is complete. The ticket count, urgency breakdown and drafted responses are shown below. Approve to send all responses and log the interactions. Deny to edit drafts individually."
+    },
+    {
+      "type": "delegate",
+      "task": "Send the approved support responses and log the interactions for {{brandName}}. Reply to each original email thread with the drafted subject and body, signed as {{agentName}}. For each ticket marked for escalation, forward the original email to {{escalationEmail}} with a brief summary of the urgency and escalation reason. For each ticket needing a follow-up, create a calendar reminder the requested number of days out at 10:00 for {{agentEmail}}, titled with the sender and subject. If the tracking sheet {{trackingSheetId}} is set, append a row per ticket capturing date, ticket ID, sender, subject, issue type, urgency, whether a response was sent, whether it was escalated, the follow-up date and status. Report back how many emails were sent, how many were escalated, and how many follow-ups were scheduled."
+    }
+  ]
+}

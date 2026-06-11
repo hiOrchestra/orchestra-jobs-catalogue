@@ -1,0 +1,87 @@
+{
+  "id": "paid-media/ad-creative-refresh",
+  "name": "Ad Creative Refresh",
+  "description": "Audits current ads for creative fatigue, generates new RSA headline and description sets for Google Ads plus multi-format variants for Meta, and prepares an A/B test plan. Presents all new creative for review before deployment or handoff.",
+  "domain": "paid-media",
+  "icon": "📈",
+  "tags": [
+    "creative",
+    "rsa",
+    "headlines",
+    "meta-ads",
+    "fatigue",
+    "ab-test",
+    "copy",
+    "refresh",
+    "google-ads"
+  ],
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 20,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "clientName",
+      "description": "Client name"
+    },
+    {
+      "name": "brandVoice",
+      "description": "Brand voice guide for copy generation"
+    },
+    {
+      "name": "platforms",
+      "description": "Comma-separated: google,meta",
+      "default": "google,meta"
+    },
+    {
+      "name": "adAccountIds",
+      "description": "Comma-separated ad account IDs"
+    },
+    {
+      "name": "campaignFilter",
+      "description": "Campaign names or IDs to focus on (leave empty for all)"
+    },
+    {
+      "name": "product",
+      "description": "Product or service being advertised (used in copy generation)"
+    },
+    {
+      "name": "differentiators",
+      "description": "Key value propositions and differentiators"
+    },
+    {
+      "name": "dataFolderId",
+      "description": "Google Drive folder with manual ad performance exports"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the creative brief and new copy"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Audit current ad creative performance for {{clientName}} across the platforms in {{platforms}} (account IDs {{adAccountIds}}, focusing on the campaigns in {{campaignFilter}} or all active campaigns if empty). For Google Ads, review each RSA's headline and description counts, ad strength, over-pinning, declining CTR, single-ad ad groups, and missing extensions. For Meta, review ad-level relevance diagnostics and flag ad sets with high frequency. Pull data live via the available ad-platform skills or fall back to performance exports in Drive folder {{dataFolderId}}. Return which ads are fatigued and need refreshing, including their current copy."
+    },
+    {
+      "type": "delegate",
+      "task": "Write fresh ad copy for {{clientName}} for every ad flagged for refresh, in the brand voice {{brandVoice}} and built around the product {{product}} and the differentiators {{differentiators}}. For Google, produce a full set of 15 categorised RSA headlines and 4 descriptions within character limits (all combinations grammatically valid, no exclamation marks, minimal pinning) plus recommended callout and sitelink extensions. For Meta, produce three complete ad variants per ad set across different angles, each with short and long primary text, a headline, and a description within limits. Provide a complete replacement creative set per ad."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "New ad creative for {{clientName}} is ready. Review the RSA headlines and Meta variants. Approve to deploy via the ad-platform skills (or save to Drive for upload). Deny to revise brand voice or value props and re-run."
+    },
+    {
+      "type": "delegate",
+      "task": "Deploy or save the new creative for {{clientName}}. If the Google Ads skill is available, create the new RSAs and pause the old ads they replace (do not delete) and update extensions. If the Meta skill is available, create the new ad variants alongside the existing ads for A/B testing. Otherwise create a copy-paste-ready Google Doc in Drive folder {{driveFolderId}} with one section per ad group or ad set including character counts. Also build a creative test-tracker Google Sheet covering platform, campaign, old and new ad IDs, launch date, hypothesis, and status. Return all URLs and a summary of what was deployed versus saved."
+    }
+  ]
+}

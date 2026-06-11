@@ -1,0 +1,78 @@
+{
+  "id": "support/finance-review",
+  "name": "Finance Review",
+  "description": "Pulls financial data from Google Sheets or Drive exports, performs budget variance analysis and cash flow assessment, and produces a financial health report with RED/AMBER/GREEN status, findings and prioritised actions. Saves to Drive and optionally emails recipients.",
+  "domain": "support",
+  "icon": "🛟",
+  "tags": [
+    "finance",
+    "budget",
+    "cash-flow",
+    "variance",
+    "financial-health",
+    "reporting",
+    "monthly-review",
+    "roi"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "clientName",
+      "description": "Client or business name"
+    },
+    {
+      "name": "period",
+      "description": "Review period: last-30d | last-quarter | last-6m | ytd",
+      "default": "last-quarter"
+    },
+    {
+      "name": "financialSheetId",
+      "description": "Google Sheet ID with P&L, budget vs actuals, or cash flow data"
+    },
+    {
+      "name": "dataFolderId",
+      "description": "Google Drive folder with financial exports (fallback)"
+    },
+    {
+      "name": "analysisFocus",
+      "description": "Comma-separated: budget-variance,cash-flow,investment-roi,cost-optimization",
+      "default": "budget-variance,cash-flow"
+    },
+    {
+      "name": "recipientEmails",
+      "description": "Comma-separated report recipients"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the report"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather the financial data for a review of {{clientName}} covering the {{period}} period and the focus areas {{analysisFocus}}. If the financial sheet {{financialSheetId}} is set, read all its tabs for P&L, budget vs actuals, cash flow statements and expense breakdowns; otherwise scan the Drive folder {{dataFolderId}} for financial exports. For budget variance, compare budgeted versus actual by category and department, computing variance in dollars and percent and flagging any category overspending by more than 5%. For cash flow, track inflows and outflows over time, identify low or negative cash periods, and estimate runway at the current burn rate. For investments, capture ROI and payback period; for cost optimization, identify the largest expense categories and any anomalies like spikes, duplicate charges or vendor concentration. Flag any data quality issues, missing periods or inconsistencies."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as a financial analyst and controller, produce a financial health report for {{clientName}} covering {{period}} and the focus areas {{analysisFocus}}. Assign an overall GREEN/AMBER/RED health score, write a short non-financial executive summary, and provide a budget analysis (distinguishing overspend from under-deployment), a cash flow analysis that always states runway implications, severity-rated findings each citing specific numbers with impact, fix and effort, and prioritised recommendations with expected outcome and owner. Validate the data first and flag anything insufficient; keep recommendations compliance-safe and never advise bypassing approval workflows or audit trails."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "The finance review for \"{{clientName}}\" ({{period}}) is ready. The health score and top findings are shown below. Approve to save it to Drive and send it to recipients. Deny if the data sources look incomplete."
+    },
+    {
+      "type": "delegate",
+      "task": "Save and distribute the approved finance review for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the client, the {{period}} and today's date, formatted with the health score badge at the top, the executive summary, a budget variance table, a cash flow summary with runway, a findings table, and the prioritised recommendations as a numbered list. If {{recipientEmails}} is set, email the executive summary, health score and top three recommendations with a link to the doc. Report back all URLs."
+    }
+  ]
+}

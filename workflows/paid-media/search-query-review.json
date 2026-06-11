@@ -1,0 +1,82 @@
+{
+  "id": "paid-media/search-query-review",
+  "name": "Search Query Review",
+  "description": "Analyses search term reports to find waste and expansion opportunities. Runs n-gram analysis to surface negative keyword gaps, recommends match-type negatives with intent justification, and identifies high-converting queries to add as keywords. Negatives are gated before deployment.",
+  "domain": "paid-media",
+  "icon": "📈",
+  "tags": [
+    "search-query",
+    "negative-keywords",
+    "n-gram",
+    "waste",
+    "expansion",
+    "google-ads",
+    "search-terms",
+    "match-type"
+  ],
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "clientName",
+      "description": "Client name"
+    },
+    {
+      "name": "adAccountId",
+      "description": "Google Ads account ID"
+    },
+    {
+      "name": "dateRange",
+      "description": "Date range for search term data: last-30d | last-90d",
+      "default": "last-30d"
+    },
+    {
+      "name": "campaignFilter",
+      "description": "Comma-separated campaign names or IDs to filter (leave empty for all)"
+    },
+    {
+      "name": "targetCpa",
+      "description": "Account target CPA for waste threshold calculation"
+    },
+    {
+      "name": "dataFolderId",
+      "description": "Google Drive folder with exported search term reports (fallback)"
+    },
+    {
+      "name": "existingNegativeListId",
+      "description": "Negative keyword list ID to check against (avoids recommending existing negatives)"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the report and negative keyword lists"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Load the search term report for {{clientName}}'s account {{adAccountId}} covering {{dateRange}}, restricted to the campaigns in {{campaignFilter}} if set. Pull the data live via the available Google Ads skill, or fall back to the exported report in Drive folder {{dataFolderId}}, capturing each query's impressions, clicks, cost, conversions, and campaign/ad-group attribution. Filter out trivial-spend noise, then summarise total queries, total spend, and total conversions covered."
+    },
+    {
+      "type": "delegate",
+      "task": "Analyse the search term data for {{clientName}}. Classify each query by intent (transactional, commercial, informational, navigational, or irrelevant) and assign a verdict (keep, add-as-keyword, add-negative, or review). Recommend negatives for irrelevant or wasteful queries with the right match type and deployment level (account, campaign, or ad-group), each with an intent justification and the cost it wastes (use {{targetCpa}} for the waste threshold and avoid anything already on the existing negative list {{existingNegativeListId}}). Run an n-gram analysis to surface recurring modifier words that should become account-level negatives, identify high-converting queries to add as new keywords, and quantify total wasted spend."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Search query analysis for {{clientName}} complete. Review the negative keyword recommendations carefully, since a wrong negative can block converting traffic. Approve to deploy the negatives (or save them to a sheet for manual upload). Deny to discard this batch."
+    },
+    {
+      "type": "delegate",
+      "task": "Deploy or save the search query recommendations for {{clientName}}. If the Google Ads skill is available, deploy account-level negatives to a shared list, push campaign-level negatives to the right campaigns, and flag ad-group-level negatives for manual review. Otherwise create a Google Sheet in Drive folder {{driveFolderId}} with tabs for negatives to add, expansion keywords to add, and the n-gram findings, plus a summary row totalling negatives, wasted spend recovered, and expansion opportunities. Return the deployment confirmation or sheet URL."
+    }
+  ]
+}

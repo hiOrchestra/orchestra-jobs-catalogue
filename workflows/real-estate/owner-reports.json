@@ -1,0 +1,79 @@
+{
+  "id": "real-estate/owner-reports",
+  "name": "Owner Weekly Report",
+  "description": "Generates a weekly status report for a property owner. Gathers portal view counts, lead inquiries, visits conducted, and feedback from this week, then compiles a professional email report. Agent reviews before sending.",
+  "domain": "real-estate",
+  "icon": "🏠",
+  "tags": [
+    "report",
+    "owner",
+    "weekly",
+    "portal-stats",
+    "feedback",
+    "relationship"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 12,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "ownerName",
+      "description": "Owner's full name"
+    },
+    {
+      "name": "ownerEmail",
+      "description": "Owner's email address"
+    },
+    {
+      "name": "propertyRef",
+      "description": "Property reference code"
+    },
+    {
+      "name": "propertyAddress",
+      "description": "Full property address"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent's full name (report author)"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent's email"
+    },
+    {
+      "name": "reportPeriodDays",
+      "description": "Days to cover in the report",
+      "default": "7"
+    },
+    {
+      "name": "trackingSheetId",
+      "description": "Google Sheet ID used to track activity for this property"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather all activity for property {{propertyRef}} ({{propertyAddress}}) over the last {{reportPeriodDays}} days. Search email for leads received, visit confirmations, cancellations, and feedback about this property. If the tracking sheet {{trackingSheetId}} is set, read the Visits and Leads tabs to count visits conducted and leads received this period. Look up the current portal listing to check price, view count if visible, and listing position. Produce structured figures for leads this week, visits scheduled, conducted, and cancelled, a feedback summary, portal data, and key email highlights."
+    },
+    {
+      "type": "delegate",
+      "task": "Compile a weekly owner report for {{ownerName}} about their property at {{propertyAddress}} ({{propertyRef}}) using the gathered activity. Write in Spanish in a professional, transparent, reassuring, trust-building tone, under 400 words, with sections for an executive summary, this week's activity, market positioning, feedback highlights, an honest agent commentary with one recommendation for the coming week, and what happens next. Produce an email subject line, an HTML body, and a plain-text version."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Weekly report for {{ownerName}} ({{propertyRef}}) is ready. Review the draft below and approve to send."
+    },
+    {
+      "type": "delegate",
+      "task": "Send the weekly owner report email to {{ownerName}} at {{ownerEmail}} using the prepared subject and HTML body, with reply-to {{agentEmail}}, signed as {{agentName}}."
+    },
+    {
+      "type": "delegate",
+      "task": "Log that the weekly report was sent for property {{propertyRef}}. If the tracking sheet {{trackingSheetId}} is set, append a row to a Reports tab with today's date, the property reference, the owner email, and the leads-this-week and visits-conducted figures. Also add a note to {{ownerEmail}}'s contact recording that the weekly report for {{propertyRef}} was sent for the week ending today."
+    }
+  ]
+}

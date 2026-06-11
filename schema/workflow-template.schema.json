@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hiOrchestra/orchestra-jobs-catalogue/schema/workflow-template.schema.json",
+  "title": "Orchestra Workflow Template",
+  "description": "Schema for workflow templates in the Orchestra catalogue. Each template defines a multi-step process: an ordered list of agent-executed steps and human approval gates. Unlike jobs (a single step), workflows coordinate several steps that pass their output to the next.",
+  "type": "object",
+  "required": ["id", "name", "description", "domain", "steps"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
+      "description": "Unique identifier, '<domain>/<name>'. Lowercase, hyphens. e.g. 'real-estate/lead-capture-portals'."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 60,
+      "description": "Display name shown to the user. Short and descriptive."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 240,
+      "description": "What this workflow does, in plain language for non-technical users."
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["real-estate", "marketing", "paid-media", "project-management", "support"],
+      "description": "Category used to group templates in the catalogue UI (matches workflows-categories.json)."
+    },
+    "category": {
+      "type": "string",
+      "description": "Optional finer-grained sub-category label (free text)."
+    },
+    "icon": {
+      "type": "string",
+      "description": "Emoji shown on the template card. e.g. '🏠'."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Free-text tags for search."
+    },
+    "requiredSkills": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Skill ids that must be installed for this workflow to run (e.g. 'gog')."
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["beginner", "intermediate", "advanced"]
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rough wall-clock estimate for one run."
+    },
+    "hasGates": {
+      "type": "boolean",
+      "description": "Whether the workflow contains at least one approval gate. Must match the steps."
+    },
+    "args": {
+      "type": "array",
+      "description": "Parameters the user provides. Reference them in step tasks with {{argName}}.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+            "description": "Identifier (letters, numbers, underscores). Referenced as {{name}} in tasks."
+          },
+          "description": { "type": "string" },
+          "default": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered steps. A 'delegate' step is an agent doing a task; a 'gate' step pauses for human approval.",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "enum": ["delegate", "gate"] },
+          "task": {
+            "type": "string",
+            "description": "delegate only — the natural-language instruction for the agent. May reference {{argName}}. Do NOT include shell commands; describe the intent so the agent figures out the how."
+          },
+          "gateType": {
+            "type": "string",
+            "enum": ["review", "confirm", "choice", "input", "info"],
+            "description": "gate only — the kind of approval."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "gate only — the question shown to the human reviewer."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

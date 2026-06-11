@@ -1,0 +1,79 @@
+{
+  "id": "support/analytics-report",
+  "name": "Analytics Report",
+  "description": "Pulls business data from Google Sheets or Drive exports, runs KPI and trend analysis across revenue, customers, marketing, operations and support, and produces a structured BI report with executive summary and prioritised recommendations.",
+  "domain": "support",
+  "icon": "🛟",
+  "tags": [
+    "analytics",
+    "kpi",
+    "business-intelligence",
+    "reporting",
+    "revenue",
+    "customers",
+    "trends",
+    "monthly-review"
+  ],
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 15,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "clientName",
+      "description": "Client or business name"
+    },
+    {
+      "name": "reportTitle",
+      "description": "Report title — e.g. 'Monthly Business Review — March 2026'"
+    },
+    {
+      "name": "analysisFocus",
+      "description": "Comma-separated focus areas: revenue,customers,marketing,operations,support",
+      "default": "revenue,customers"
+    },
+    {
+      "name": "dataSourceId",
+      "description": "Google Sheet ID or Drive folder ID containing source data"
+    },
+    {
+      "name": "dateRange",
+      "description": "Date range for analysis: last-30d | last-quarter | last-6m | ytd",
+      "default": "last-30d"
+    },
+    {
+      "name": "recipientEmails",
+      "description": "Comma-separated emails to send the report to"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to save the report"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather the business data for the analytics report on {{clientName}} titled {{reportTitle}}, covering the focus areas {{analysisFocus}} over the {{dateRange}} period. If the data source {{dataSourceId}} is set, read the Google Sheet or Drive folder and extract the key metrics for each focus area — for revenue (total, month-over-month growth, average deal value, revenue by segment), customers (new customers, churn, retention, LTV), marketing (channel performance, CAC, conversion rates, campaign ROI), operations (efficiency, process times, utilization, error rates), and support (ticket volume, CSAT, first-contact resolution, response times). Note any data quality issues such as missing fields or date gaps, calculate period-over-period changes, and flag every metric that moved more than 10% up or down."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as an analytics reporter, turn the gathered data into a business intelligence report for {{clientName}} titled {{reportTitle}} over {{dateRange}} for the focus areas {{analysisFocus}}. Write a short non-technical executive summary, then the key findings each connected to a quantified business outcome and a confidence level, a metrics summary with values, changes and status, and prioritised, specific recommendations with expected outcome and effort. Flag any metric with insufficient data and never fill in missing data with assumptions; note data gaps explicitly."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "The analytics report \"{{reportTitle}}\" for \"{{clientName}}\" is ready. The executive summary and key findings are shown below. Approve to save it to Drive and send it to recipients. Deny if the data sources look incomplete."
+    },
+    {
+      "type": "delegate",
+      "task": "Save and distribute the approved analytics report for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named after the report title, client and today's date, formatted with the executive summary at the top, a key findings section, a metrics summary table, a recommendations table sorted by priority, and data quality notes at the bottom. If {{recipientEmails}} is set, email the report summary with a link to the doc using the report title as the subject. Report back all document URLs."
+    }
+  ]
+}

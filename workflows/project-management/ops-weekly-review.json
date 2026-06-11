@@ -1,0 +1,73 @@
+{
+  "id": "project-management/ops-weekly-review",
+  "name": "Ops Weekly Review",
+  "description": "Weekly operational health check: gathers metrics from Gmail, Calendar, and the ops tracker sheet, identifies the top 3 bottlenecks with root cause and fix, surfaces quick wins implementable this week, and sends an efficiency report to the operations lead.",
+  "domain": "project-management",
+  "icon": "📋",
+  "tags": [
+    "ops",
+    "weekly",
+    "efficiency",
+    "bottlenecks",
+    "health-score",
+    "email",
+    "meetings",
+    "quick-wins"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "teamName",
+      "description": "Team or studio name"
+    },
+    {
+      "name": "toolsInUse",
+      "description": "Comma-separated tools in use",
+      "default": "gmail,drive,sheets"
+    },
+    {
+      "name": "metricsSheetId",
+      "description": "Google Sheet ID for ops metrics tracking"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder for saving reports"
+    },
+    {
+      "name": "agentName",
+      "description": "Agent name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "Agent email (reply-to)"
+    },
+    {
+      "name": "reportRecipients",
+      "description": "Comma-separated report recipients"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather operational metrics for {{teamName}} over the last 7 days, given the tools in use ({{toolsInUse}}). From Gmail, count emails received and sent, estimate average response time, and flag emails still pending older than 48 hours. From Calendar, count meetings held, total meeting hours, and last-minute cancellations or reschedules. From Drive, estimate document throughput from recently created or modified files. If {{metricsSheetId}} is set, read the ops tracker for logged support requests, incidents, and SLA breaches. Flag any recurring pattern that appears three or more times in the week as a candidate for a process or automation, and return all counts plus the week-of date."
+    },
+    {
+      "type": "delegate",
+      "task": "Acting as an operations efficiency analyst, analyse the weekly metrics for {{teamName}} and identify the top 3 specific operational bottlenecks (concrete, not generic). For each, diagnose the root cause, quantify the time or cost impact, and propose a concrete fix (process change, automation, delegation, or elimination) with effort and priority. Add a quick-wins list of improvements implementable in under an hour this week, an overall operational health score from 1-10 with honest rationale, notable metric highlights, a brief trend comparison versus last week, and the single most important thing to fix this week."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Ops weekly review for {{teamName}} is ready. Review the health score and top bottleneck. Approve to send to {{reportRecipients}} and log metrics to the tracker. Deny if the data looks wrong and the sources should be re-checked."
+    },
+    {
+      "type": "delegate",
+      "task": "Send the ops weekly review and log the metrics. Email {{reportRecipients}} with reply-to {{agentEmail}} and a subject noting the week and health score, leading with the health score, top bottleneck and recommendation, a quick-wins checklist, and a metrics summary table, kept under 400 words and signed as {{agentName}}. If {{metricsSheetId}} is set, append a row to a 'Weekly Metrics' tab capturing the week, health score, email and meeting counts, average response time, support requests, SLA breaches, and the top bottleneck title. Save the full analysis as a Google Doc in folder {{driveFolderId}} named for the week, and return all URLs."
+    }
+  ]
+}

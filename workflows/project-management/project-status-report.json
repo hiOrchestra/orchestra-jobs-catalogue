@@ -1,0 +1,76 @@
+{
+  "id": "project-management/project-status-report",
+  "name": "Project Status Report",
+  "description": "Weekly project status report: gathers updates from Gmail threads and the task tracker sheet, compiles a RAG (Red/Amber/Green) status report with accomplishments, blockers, risks, and decisions needed, then sends to stakeholders.",
+  "domain": "project-management",
+  "icon": "📋",
+  "tags": [
+    "status-report",
+    "rag",
+    "weekly",
+    "stakeholders",
+    "blockers",
+    "decisions",
+    "transparency"
+  ],
+  "requiredSkills": [
+    "gog"
+  ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
+  "args": [
+    {
+      "name": "projectName",
+      "description": "Project name"
+    },
+    {
+      "name": "projectRef",
+      "description": "Short reference used in Gmail/Sheet searches"
+    },
+    {
+      "name": "stakeholderEmails",
+      "description": "Comma-separated recipient emails"
+    },
+    {
+      "name": "reportingPeriod",
+      "description": "Period description for report header",
+      "default": "last 7 days"
+    },
+    {
+      "name": "taskSheetId",
+      "description": "Google Sheet ID of the task tracker"
+    },
+    {
+      "name": "driveFolderId",
+      "description": "Google Drive folder to archive reports"
+    },
+    {
+      "name": "agentName",
+      "description": "PM agent name"
+    },
+    {
+      "name": "agentEmail",
+      "description": "PM agent email (reply-to)"
+    }
+  ],
+  "steps": [
+    {
+      "type": "delegate",
+      "task": "Gather project status data for {{projectName}} (reference {{projectRef}}) covering {{reportingPeriod}}. Search Gmail for recent threads about blockers, decisions, completed work, risks, and stakeholder feedback and summarise the key points. If {{taskSheetId}} is set, read the task tracker and count tasks by status, noting any blocked tasks and their owners. Check for unresolved decision requests or pending approvals, and note any milestone dates that have slipped. Return completed work, in-progress items, blockers with owners, pending decisions, slipped milestones, team highlights, and task counts."
+    },
+    {
+      "type": "delegate",
+      "task": "Compile a weekly status report for {{projectName}} covering {{reportingPeriod}} from the gathered data. Apply RAG status rigorously: GREEN only when on track with no blockers, AMBER for minor risks or a single manageable blocker, RED for a critical blocker, missed or at-risk milestone, or significant scope/budget risk — never report GREEN when blockers exist and always pair RED/AMBER with a specific recovery plan. Make decisions needed explicit, naming the decision, options, and deadline. Keep it readable in under 3 minutes with an executive summary plus the full detail (overall/timeline/budget RAG, completed and planned work, blockers, risks, decisions needed, team highlights, task metrics, and an email subject line with a RAG emoji)."
+    },
+    {
+      "type": "gate",
+      "gateType": "review",
+      "prompt": "Weekly status report for {{projectName}} is ready. Review the overall status and key blockers. Approve to send to stakeholders ({{stakeholderEmails}}) and archive to Drive. Deny to adjust — if the status is wrong or decisions need editing, re-gather or re-run with corrected data."
+    },
+    {
+      "type": "delegate",
+      "task": "Send and archive the status report. Email it to {{stakeholderEmails}} with the report's subject line and reply-to {{agentEmail}}, formatting an HTML body with a colour-coded status banner, task metrics table, completed and planned lists, blockers table, a prominent decisions-needed section, risks, and team highlights, signed as {{agentName}}. Save a copy as a Google Doc in folder {{driveFolderId}} named for the project and date. If {{taskSheetId}} is set, append a row to a 'Report Log' tab recording the date, overall status, completed-task count, blocker count, and decisions-needed count. Return all URLs."
+    }
+  ]
+}
