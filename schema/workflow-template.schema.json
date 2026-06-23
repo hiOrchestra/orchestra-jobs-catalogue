@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/hiOrchestra/orchestra-jobs-catalogue/schema/workflow-template.schema.json",
   "title": "Orchestra Workflow Template",
-  "description": "Schema for workflow templates in the Orchestra catalogue. Each template defines a multi-step process: an ordered list of agent-executed steps and human approval gates. Unlike jobs (a single step), workflows coordinate several steps that pass their output to the next.",
+  "description": "Schema for workflow templates in the Orchestra catalogue. A workflow is an ordered list of steps that pass their output forward. Steps come in four kinds — 'delegate' (a full AI agent with tools/skills, for research and judgement), 'llm-task' (a cheap bare LLM call for fast structured transforms), 'deterministic' (a shell command OR a connected Composio/platform tool, with NO agent turn), and 'gate' (a human approval pause). Author each step as the cheapest kind that does the job: deterministic for sending/saving/fetching, llm-task for summarising/extracting/formatting, delegate only for genuine reasoning, gate where a human must sign off.",
   "type": "object",
   "required": ["id", "name", "description", "domain", "steps"],
   "properties": {
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
-      "description": "Unique identifier, '<domain>/<name>'. Lowercase, hyphens. e.g. 'real-estate/lead-capture-portals'."
+      "description": "Unique identifier, '<domain>/<name>'. Lowercase, hyphens. e.g. 'real-estate/owner-reports'."
     },
     "name": {
       "type": "string",
@@ -44,7 +44,12 @@
     "requiredSkills": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Skill ids that must be installed for this workflow to run (e.g. 'gog')."
+      "description": "Platform skill ids a delegate step relies on (e.g. 'exa-web-search', 'gog'). Surfaced as prerequisites; install them before running."
+    },
+    "requiredConnections": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Composio toolkit slugs that must be connected for deterministic tool steps to run (e.g. 'gmail', 'googlesheets', 'slack', 'linkedin'). Lowercase toolkit slug, not the action slug. Surfaced as prerequisites."
     },
     "difficulty": {
       "type": "string",
@@ -61,7 +66,7 @@
     },
     "args": {
       "type": "array",
-      "description": "Parameters the user provides. Reference them in step tasks with {{argName}}.",
+      "description": "Per-run inputs the user fills in each time. Reference them anywhere in a step (task / prompt / command / tool args) as {{argName}}.",
       "items": {
         "type": "object",
         "required": ["name"],
@@ -69,38 +74,163 @@
           "name": {
             "type": "string",
             "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
-            "description": "Identifier (letters, numbers, underscores). Referenced as {{name}} in tasks."
+            "description": "Identifier (letters, numbers, underscores). Referenced as {{name}}."
           },
-          "description": { "type": "string" },
-          "default": { "type": "string" }
+          "description": { "type": "string", "description": "Plain-language label/help shown in the run form." },
+          "default": { "type": "string", "description": "Suggested value, pre-filled as a placeholder when cloning the template." }
         },
         "additionalProperties": false
       }
     },
+    "config": {
+      "type": "object",
+      "description": "Workflow-level Settings — reusable constants set once on the workflow (not per run), referenced in any step as {{config.KEY}}. Use for brand voice, a sender identity, a default folder, a spreadsheet id, etc. Differs from args: args change every run, config rarely changes.",
+      "required": ["schema"],
+      "properties": {
+        "schema": {
+          "type": "array",
+          "description": "The Settings fields.",
+          "items": {
+            "type": "object",
+            "required": ["key"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+                "description": "Identifier referenced as {{config.key}}."
+              },
+              "label": { "type": "string", "description": "Human-readable label shown in the Settings form." },
+              "type": { "type": "string", "enum": ["text"], "description": "Field type (text for now)." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "values": {
+          "type": "object",
+          "description": "Default values per key (string). {{config.KEY}} resolves from a value here, overridable in the UI.",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
     "steps": {
       "type": "array",
       "minItems": 1,
-      "description": "Ordered steps. A 'delegate' step is an agent doing a task; a 'gate' step pauses for human approval.",
+      "description": "Ordered steps. Each step's output flows to the next; reference the immediately-prior output as {{prev}} (or, in a deterministic command, the $PRIOR env var / $STEP_<id> for a specific earlier step). Pick the cheapest step kind that does the job.",
       "items": {
         "type": "object",
         "required": ["type"],
         "properties": {
-          "type": { "type": "string", "enum": ["delegate", "gate"] },
+          "type": {
+            "type": "string",
+            "enum": ["delegate", "llm-task", "deterministic", "gate"],
+            "description": "delegate = full AI agent (tools, skills, judgement) · llm-task = cheap bare LLM (fast structured transform, no tools) · deterministic = a shell command OR a connected tool, no agent turn · gate = human approval pause."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional short label for the step, shown in the builder and run timeline."
+          },
           "task": {
             "type": "string",
-            "description": "delegate only — the natural-language instruction for the agent. May reference {{argName}}. Do NOT include shell commands; describe the intent so the agent figures out the how."
+            "description": "delegate only — the natural-language instruction for the agent. May reference {{argName}} / {{config.KEY}} / {{prev}}. Describe the intent; let the agent decide the how. Do NOT paste shell commands here."
+          },
+          "agent": {
+            "type": "string",
+            "description": "delegate only — OPTIONAL in a template (the user assigns one of their own agents when cloning). Leave unset unless a specific built-in agent id is guaranteed to exist."
+          },
+          "skills": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "delegate only — platform skills the agent should have available for this step (e.g. 'exa-web-search', 'gog', 'orch-database')."
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 30,
+            "description": "delegate only — max seconds for the step (default 300)."
+          },
+          "input": {
+            "type": "string",
+            "description": "delegate/llm-task — OPTIONAL explicit input override. By default the prior step's output is injected automatically; set this only to reference a specific {{step-N}} or composed value."
+          },
+          "outputFormat": {
+            "type": "string",
+            "description": "delegate only — a hint for the shape of the output (e.g. 'A JSON object with keys subject, html, text')."
+          },
+          "maxOutputChars": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "delegate only — truncate the step output to this many characters (default 20000)."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "llm-task — the instruction for the bare LLM call (no tools). May reference {{argName}} / {{config.KEY}} / {{prev}}. ALSO used by gate steps as the human-facing question (message is preferred for gates)."
+          },
+          "model": {
+            "type": "string",
+            "description": "llm-task only — OPTIONAL model id (e.g. 'gemini-2.5-flash'). Omit to use the cheap default. Use a bare model id, do not split provider/model."
+          },
+          "schema": {
+            "type": "object",
+            "description": "llm-task only — OPTIONAL JSON Schema the output must conform to (structured output). Makes downstream {{prev}} reliable to parse."
+          },
+          "maxTokens": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "llm-task only — OPTIONAL output token cap (default 2048)."
+          },
+          "command": {
+            "type": "string",
+            "description": "deterministic (command variant) — a shell command run via `bash -c`. {{argName}}/{{config.KEY}}/{{prev}} are interpolated SHELL-ESCAPED; the prior output is also exposed as the $PRIOR env var (and $STEP_<id> for a specific earlier step). Use platform CLIs like orch-files / orch-database / orch-docs / orch-img."
+          },
+          "inputSchema": {
+            "type": "object",
+            "description": "deterministic (command variant) — OPTIONAL JSON Schema; the prior output ($PRIOR) is validated against it as JSON before the command runs."
+          },
+          "tool": {
+            "type": "string",
+            "description": "deterministic (tool variant) — a tool to invoke with NO agent turn. With provider:'composio' this is a Composio ACTION slug (e.g. 'GMAIL_SEND_EMAIL', 'GOOGLESHEETS_BATCH_GET'); without provider it is a registered gateway platform tool."
+          },
+          "provider": {
+            "type": "string",
+            "enum": ["composio"],
+            "description": "deterministic (tool variant) — set to 'composio' to run the action through the tenant's connected Composio account. The matching toolkit must be in requiredConnections."
+          },
+          "args": {
+            "type": "object",
+            "description": "deterministic (tool variant) — arguments for the tool/action. Values are strings and may reference {{argName}} / {{config.KEY}} / {{prev}}; a value that is valid JSON is parsed (so you can pass numbers/objects).",
+            "additionalProperties": { "type": "string" }
           },
           "gateType": {
             "type": "string",
             "enum": ["review", "confirm", "choice", "input", "info"],
-            "description": "gate only — the kind of approval."
+            "description": "gate only — review = approve/request-changes/reject a draft (supports iteration) · confirm = yes/no before continuing · choice = pick from items · input = collect text · info = acknowledge."
           },
-          "prompt": {
+          "message": {
             "type": "string",
-            "description": "gate only — the question shown to the human reviewer."
+            "description": "gate only — the question/instructions shown to the human reviewer. May reference {{argName}} / {{prev}}."
+          },
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "gate (choice) only — the options the reviewer picks from."
+          },
+          "allowFeedback": {
+            "type": "boolean",
+            "description": "gate (review) only — allow the reviewer to send written feedback that re-runs an earlier step (default true)."
+          },
+          "maxRevisions": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "gate (review) only — cap how many feedback→re-run iterations are allowed."
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          { "if": { "properties": { "type": { "const": "delegate" } } }, "then": { "required": ["task"] } },
+          { "if": { "properties": { "type": { "const": "llm-task" } } }, "then": { "required": ["prompt"] } },
+          { "if": { "properties": { "type": { "const": "deterministic" } } }, "then": { "anyOf": [ { "required": ["command"] }, { "required": ["tool"] } ] } },
+          { "if": { "properties": { "type": { "const": "gate" } } }, "then": { "required": ["gateType"], "anyOf": [ { "required": ["message"] }, { "required": ["prompt"] } ] } }
+        ]
       }
     }
   },

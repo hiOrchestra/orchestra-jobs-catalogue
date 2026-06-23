@@ -1,7 +1,7 @@
 {
   "id": "marketing/content-brief",
   "name": "Content Brief & First Draft",
-  "description": "Researches a topic and audience, produces a structured content brief (angle, outline, headlines, key messages, CTA), and generates a complete first draft. Covers blog, LinkedIn, Twitter, Instagram, video, and email. Saves to Drive on approval.",
+  "description": "Researches your topic and audience, then cheaply drafts a structured content brief (angle, outline, headlines, CTA) plus a complete first draft. You review and approve, then it saves the result to your Files.",
   "domain": "marketing",
   "icon": "📣",
   "tags": [
@@ -16,65 +16,57 @@
     "seo",
     "research"
   ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
   "requiredSkills": [
     "exa-web-search"
   ],
-  "difficulty": "intermediate",
-  "estimatedMinutes": 10,
-  "hasGates": true,
-  "args": [
-    {
-      "name": "topic",
-      "description": "Content topic or working title"
-    },
-    {
-      "name": "audience",
-      "description": "Target persona — e.g. 'B2B SaaS founders', 'first-time home buyers'"
-    },
-    {
-      "name": "format",
-      "description": "blog | linkedin-article | twitter-thread | instagram-carousel | video-script | email",
-      "default": "blog"
-    },
-    {
-      "name": "brandVoice",
-      "description": "Brand voice description — e.g. 'expert but approachable, no jargon'",
-      "default": "expert, clear, and conversational"
-    },
-    {
-      "name": "seoKeyword",
-      "description": "Target SEO keyword (optional, skip for social formats)"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder ID to save brief and draft"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent's name"
+  "config": {
+    "schema": [
+      { "key": "brandVoice", "label": "Brand voice", "type": "text" },
+      { "key": "folder", "label": "Files folder to save into", "type": "text" }
+    ],
+    "values": {
+      "brandVoice": "expert, clear, and conversational",
+      "folder": "/Marketing"
     }
+  },
+  "args": [
+    { "name": "topic", "description": "Content topic or working title" },
+    { "name": "audience", "description": "Target persona — e.g. 'B2B SaaS founders', 'first-time home buyers'" },
+    { "name": "format", "description": "blog | linkedin-article | twitter-thread | instagram-carousel | video-script | email", "default": "blog" },
+    { "name": "seoKeyword", "description": "Target SEO keyword (optional, skip for social formats)" }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Thoroughly research the topic '{{topic}}' for the '{{audience}}' audience in the {{format}} format. Find the top ranking articles or posts on the topic, the angles competitors are NOT covering, 3-5 recent credible data points or statistics, and trending subtopics from the last 90 days. If an SEO keyword '{{seoKeyword}}' is provided, gather search-intent context, top SERP features, and related keywords. Identify the single most interesting or contrarian angle that would make a reader stop scrolling."
+      "name": "Research the topic",
+      "skills": ["exa-web-search"],
+      "task": "Thoroughly research the topic '{{topic}}' for the '{{audience}}' audience in the {{format}} format. Find the top ranking articles or posts on the topic, the angles competitors are NOT covering, 3-5 recent credible data points or statistics, and trending subtopics from the last 90 days. If an SEO keyword '{{seoKeyword}}' is provided, gather search-intent context, top SERP features, and related keywords. Identify the single most interesting or contrarian angle that would make a reader stop scrolling. Return the findings as clear structured notes with source links."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a senior content strategist, build a complete content brief for topic '{{topic}}', format {{format}}, audience '{{audience}}', and brand voice '{{brandVoice}}', using the research findings. Apply the correct structural conventions for the chosen format. Produce three headline options (benefit-driven, curiosity-gap, and data-led), a compelling hook, the unique angle, a section-by-section outline, 3-5 key messages, a primary CTA, a target word count, and an estimated read time. The brief must be specific enough that a writer could produce the piece with no further briefing."
+      "type": "llm-task",
+      "name": "Build the brief",
+      "prompt": "Acting as a senior content strategist, build a complete content brief for topic '{{topic}}', format {{format}}, audience '{{audience}}', in the '{{config.brandVoice}}' brand voice, using the research findings below. Apply the correct structural conventions for the chosen format. Produce three headline options (benefit-driven, curiosity-gap, and data-led), a compelling hook, the unique angle, a section-by-section outline, 3-5 key messages, a primary CTA, a target word count, and an estimated read time. The brief must be specific enough that a writer could produce the piece with no further briefing.\n\nResearch findings:\n{{prev}}"
     },
     {
-      "type": "delegate",
-      "task": "Write a complete, polished first draft for '{{topic}}' in the {{format}} format for the '{{audience}}' audience in the '{{brandVoice}}' voice, following the brief. Use the recommended angle and hook, follow the outline section by section without skipping, weave in the researched statistics with inline source citations, and close with the brief's CTA. Apply the right structure for the format (headings for blogs, numbered tweets under 280 characters for threads, labelled slides with caption and hashtags for carousels, visual and voiceover markers for video scripts). Write it as finished copy ready for light editing."
+      "type": "llm-task",
+      "name": "Write the first draft",
+      "prompt": "Write a complete, polished first draft for '{{topic}}' in the {{format}} format for the '{{audience}}' audience in the '{{config.brandVoice}}' voice, following the brief below. Use the recommended angle and hook, follow the outline section by section without skipping, weave in the researched statistics with inline source citations, and close with the brief's CTA. Apply the right structure for the format (headings for blogs, numbered tweets under 280 characters for threads, labelled slides with caption and hashtags for carousels, visual and voiceover markers for video scripts). Output the brief, a divider line, then the finished draft copy ready for light editing.\n\nBrief:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before saving",
       "gateType": "review",
-      "prompt": "Content brief and first draft for '{{topic}}' ({{format}}) are ready. Review the headlines and brief structure. Approve to save to Drive and finalize, or deny to revise the brief inputs and re-run."
+      "message": "Content brief and first draft for '{{topic}}' ({{format}}) are ready. Review the headlines, brief structure, and draft below. Approve to save to your Files, or request changes to revise.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Save the approved content brief and first draft to Google Drive. Create a Google Doc in folder '{{driveFolderId}}' (use Drive root if empty) named with the topic, format, and today's date. Format the brief as readable sections (Headlines, Angle, Outline, Key Messages, CTA, target word count), add a divider, then append the full draft text. Return the Google Doc URL."
+      "type": "deterministic",
+      "name": "Save to Files",
+      "command": "orch-files save --name \"{{topic}} — {{format}} brief.md\" --content \"$PRIOR\" --folder \"{{config.folder}}\""
     }
   ]
 }

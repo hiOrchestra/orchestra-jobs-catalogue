@@ -1,7 +1,7 @@
 {
   "id": "support/executive-summary",
   "name": "Executive Summary Generator",
-  "description": "Transforms a complex business document, report or dataset into a concise C-suite executive summary using McKinsey SCQA structure. Strict format: 325-475 words, every finding quantified, every recommendation with owner, timeline and expected result. Saves to Drive on approval.",
+  "description": "Turns a long business document, report or dataset into a tight C-suite executive summary using the McKinsey SCQA structure — every finding quantified, every recommendation with an owner and timeline. You review it, then it saves to Drive.",
   "domain": "support",
   "icon": "🛟",
   "tags": [
@@ -10,16 +10,14 @@
     "mckinsey",
     "scqa",
     "communication",
-    "consulting",
-    "recommendations",
     "decision-making"
   ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
   "requiredSkills": [
     "gog"
   ],
-  "difficulty": "intermediate",
-  "estimatedMinutes": 10,
-  "hasGates": true,
   "args": [
     {
       "name": "sourceContent",
@@ -36,29 +34,33 @@
     {
       "name": "driveFolderId",
       "description": "Google Drive folder to save the summary"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Read and structure the source",
+      "skills": ["gog"],
       "task": "Read and structure the source content for an executive summary on {{subjectName}}, for the audience and decision described in {{audienceContext}}. The source is {{sourceContent}} — if it is a Google Drive doc ID or URL, read the document; if it is raw text, use it directly. Extract and organize all quantitative data points, all stated conclusions and recommendations, the core problem or opportunity, the current-state versus desired-state gap, any risks, dependencies or constraints, and any stakeholders or owners mentioned."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a senior strategy consultant, write an executive summary for {{subjectName}} aimed at the audience in {{audienceContext}}, using the SCQA structure: a 50-75 word situation overview, 3-5 key findings (125-175 words, each with a quantified data point and a strategic implication), a business impact section (50-75 words), 3-4 recommendations (75-100 words, each with a priority label, owner, specific timeline and expected result), and 2-3 next steps within 30 days. Keep the body between 325 and 475 words, base everything strictly on the source content, and explicitly flag any data gaps rather than making assumptions."
+      "type": "llm-task",
+      "name": "Write the executive summary",
+      "prompt": "Acting as a senior strategy consultant, write an executive summary for {{subjectName}} aimed at the audience in {{audienceContext}}, using the structured material below and the SCQA structure: a 50-75 word situation overview, 3-5 key findings (125-175 words, each with a quantified data point and a strategic implication), a business impact section (50-75 words), 3-4 recommendations (75-100 words, each with a priority label, owner, specific timeline and expected result), and 2-3 next steps within 30 days. Keep the body between 325 and 475 words, base everything strictly on the source content, and explicitly flag any data gaps rather than making assumptions. Output only the finished summary.\n\nStructured material:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before saving",
       "gateType": "review",
-      "prompt": "The executive summary for \"{{subjectName}}\" is ready. The word count and key findings are shown below. Approve to save it to Drive. Deny to adjust the context or source content."
+      "message": "The executive summary for {{subjectName}} is ready. Review the word count and findings below and approve to save it to Drive, or request changes to adjust the context or source.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Save the approved executive summary to Drive. Create a Google Doc in the Drive folder {{driveFolderId}} named for the subject {{subjectName}} and today's date, formatted with the five-section structure (Situation Overview, Key Findings with bolded strategic implications, Business Impact, Recommendations with priority labels, owner, timeline and expected result, and Next Steps), a header showing the word count and date, and a footer noting any data gaps. Report back the document URL."
+      "name": "Save to Drive",
+      "skills": ["gog"],
+      "task": "Save the approved executive summary to Drive. Create a Google Doc in the Drive folder {{driveFolderId}} named for the subject {{subjectName}} and today's date, formatted with the five-section structure (Situation Overview, Key Findings with bolded strategic implications, Business Impact, Recommendations with priority labels, owner, timeline and expected result, and Next Steps), a header showing the word count and date, and a footer noting any data gaps. Report back the document URL.\n\nSummary:\n{{prev}}"
     }
   ]
 }

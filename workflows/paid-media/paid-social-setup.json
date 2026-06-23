@@ -1,7 +1,7 @@
 {
   "id": "paid-media/paid-social-setup",
   "name": "Paid Social Campaign Setup",
-  "description": "Designs a full-funnel paid social campaign for Meta, LinkedIn, or TikTok: audience strategy, campaign and ad set architecture, budget split, creative brief per format and funnel stage, and a measurement plan. Saves the plan to Drive with a launch checklist.",
+  "description": "Designs a full-funnel paid social campaign for Meta, LinkedIn or TikTok: audience strategy, campaign and ad-set structure, budget split, creative briefs per format and stage, and a measurement plan. Saved to your Files on approval.",
   "domain": "paid-media",
   "icon": "📈",
   "tags": [
@@ -17,82 +17,56 @@
     "b2b"
   ],
   "requiredSkills": [
-    "gog",
     "exa-web-search"
   ],
   "difficulty": "advanced",
   "estimatedMinutes": 20,
   "hasGates": true,
-  "args": [
-    {
-      "name": "clientName",
-      "description": "Client name"
-    },
-    {
-      "name": "platforms",
-      "description": "meta | linkedin | tiktok | meta,linkedin",
-      "default": "meta"
-    },
-    {
-      "name": "campaignObjective",
-      "description": "awareness | traffic | leads | conversions | app-installs | catalog-sales",
-      "default": "conversions"
-    },
-    {
-      "name": "targetAudience",
-      "description": "Target audience description"
-    },
-    {
-      "name": "monthlyBudget",
-      "description": "Total monthly budget across all platforms"
-    },
-    {
-      "name": "flightStartDate",
-      "description": "Campaign start date (YYYY-MM-DD)"
-    },
-    {
-      "name": "flightEndDate",
-      "description": "Campaign end date (YYYY-MM-DD)"
-    },
-    {
-      "name": "businessModel",
-      "description": "B2C or B2B — determines funnel structure",
-      "default": "B2C"
-    },
-    {
-      "name": "brandVoice",
-      "description": "Brand voice description"
-    },
-    {
-      "name": "competitors",
-      "description": "Comma-separated competitor domains for ad library research"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder to save campaign plan"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
+  "config": {
+    "schema": [
+      { "key": "brandVoice", "label": "Brand voice description", "type": "text" },
+      { "key": "planFolder", "label": "Files folder for the campaign plan", "type": "text" }
+    ],
+    "values": {
+      "brandVoice": "",
+      "planFolder": "/PaidMedia"
     }
+  },
+  "args": [
+    { "name": "clientName", "description": "Client name" },
+    { "name": "platforms", "description": "meta | linkedin | tiktok | meta,linkedin", "default": "meta" },
+    { "name": "campaignObjective", "description": "awareness | traffic | leads | conversions | app-installs | catalog-sales", "default": "conversions" },
+    { "name": "targetAudience", "description": "Target audience description" },
+    { "name": "monthlyBudget", "description": "Total monthly budget across all platforms" },
+    { "name": "flightStartDate", "description": "Campaign start date (YYYY-MM-DD)" },
+    { "name": "flightEndDate", "description": "Campaign end date (YYYY-MM-DD)" },
+    { "name": "businessModel", "description": "B2C or B2B — determines funnel structure", "default": "B2C" },
+    { "name": "competitors", "description": "Comma-separated competitor domains for ad library research" }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Audience & competitor research",
+      "skills": ["exa-web-search"],
       "task": "Research the target audience and competitive landscape for {{clientName}}'s paid social campaign on the platforms in {{platforms}}, with objective {{campaignObjective}}, business model {{businessModel}}, and audience {{targetAudience}}. Find platform-specific audience size estimates, CPM/CPA/CTR benchmarks, and high-performing creative angles. Research the competitors in {{competitors}} via the relevant ad libraries, noting their formats, messaging angles, offers, and landing experience. For B2B, research LinkedIn job-title, seniority, company-size, and industry targeting options. Identify the most effective creative angles per platform, the funnel depth needed, and any seasonal considerations for the flight window. Summarise audience insights, benchmarks, competitor intelligence, recommended angles, and a platform recommendation."
     },
     {
-      "type": "delegate",
-      "task": "Design the complete full-funnel campaign architecture for {{clientName}} on {{platforms}} for objective {{campaignObjective}}, business model {{businessModel}}, monthly budget {{monthlyBudget}}, flight {{flightStartDate}} to {{flightEndDate}}, in brand voice {{brandVoice}}, using the audience research. Split budget across prospecting (60-70%), engagement retargeting (15-20%), and conversion retargeting (15-20%). Specify platform-appropriate structure: for Meta the CBO/ABO and Advantage+ rationale, custom audiences, lookalike percentages, and exclusions; for LinkedIn the campaign type, targeting, and lead-gen-form rationale; for TikTok the Spark Ads approach and creator brief. Define each campaign and ad set with audience, estimated size, placements, and budget, plus an audience strategy, a creative brief per format and funnel stage, a measurement plan, and a launch checklist."
+      "type": "llm-task",
+      "name": "Design the campaign architecture",
+      "prompt": "Design the complete full-funnel campaign architecture for {{clientName}} on {{platforms}} for objective {{campaignObjective}}, business model {{businessModel}}, monthly budget {{monthlyBudget}}, flight {{flightStartDate}} to {{flightEndDate}}, in this brand voice: {{config.brandVoice}}, using the research below. Split budget across prospecting (60-70%), engagement retargeting (15-20%), and conversion retargeting (15-20%). Specify platform-appropriate structure: for Meta the CBO/ABO and Advantage+ rationale, custom audiences, lookalike percentages, and exclusions; for LinkedIn the campaign type, targeting, and lead-gen-form rationale; for TikTok the Spark Ads approach and creator brief. Define each campaign and ad set with audience, estimated size, placements, and budget, plus an audience strategy, a creative brief per format and funnel stage, a measurement plan, and a launch checklist. Output a clean, well-structured plan document.\n\nResearch:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review the structure",
       "gateType": "review",
-      "prompt": "Paid social campaign structure for {{clientName}} on {{platforms}} is ready. Review the funnel strategy, campaign count, and budget allocation. Approve to save the plan to Drive and create launch tracking. Deny to revise objective, budget, or audience and re-run."
+      "message": "Paid social campaign structure for {{clientName}} on {{platforms}} is ready. Review the funnel strategy, campaign count, and budget allocation. Approve to save the plan, or request changes to objective, budget, or audience and re-run.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Save the paid social campaign plan for {{clientName}}. Create a Google Doc in Drive folder {{driveFolderId}} with the funnel-strategy executive summary, a campaign structure table, the audience strategy, creative briefs with specs, the measurement plan, and the launch checklist as checkboxes. Create a tracking Google Sheet with tabs for campaign structure, a performance log, and creative tests. Create a Google Calendar launch-day reminder for {{flightStartDate}} at 09:00 titled for {{clientName}} on {{platforms}} containing the launch checklist. Return all document URLs."
+      "type": "deterministic",
+      "name": "Save the plan",
+      "command": "orch-files save --name \"paid-social-plan-{{clientName}}.md\" --content \"$PRIOR\" --folder {{config.planFolder}}"
     }
   ]
 }

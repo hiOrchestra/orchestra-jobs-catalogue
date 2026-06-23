@@ -1,7 +1,7 @@
 {
   "id": "paid-media/tracking-audit",
   "name": "Tracking Audit",
-  "description": "Verifies conversion tracking accuracy across Google Ads, Meta, GA4, and more. Checks for double-counting, missing tags, wrong attribution, and CAPI/Enhanced Conversions gaps, compares platform numbers against independent sources, and produces a prioritised remediation plan.",
+  "description": "Checks conversion tracking across Google Ads, Meta and GA4 for double-counting, missing tags, wrong attribution and CAPI/Enhanced-Conversions gaps, compares the numbers, and emails a prioritised fix plan on approval.",
   "domain": "paid-media",
   "icon": "📈",
   "tags": [
@@ -17,73 +17,67 @@
     "attribution"
   ],
   "requiredSkills": [
-    "gog",
-    "exa-web-search"
+    "gog"
+  ],
+  "requiredConnections": [
+    "gmail"
   ],
   "difficulty": "advanced",
   "estimatedMinutes": 20,
   "hasGates": true,
-  "args": [
-    {
-      "name": "clientName",
-      "description": "Client name"
-    },
-    {
-      "name": "websiteUrl",
-      "description": "Client website URL"
-    },
-    {
-      "name": "platforms",
-      "description": "Comma-separated: google,meta,linkedin,tiktok",
-      "default": "google,meta"
-    },
-    {
-      "name": "adAccountIds",
-      "description": "Comma-separated ad account IDs"
-    },
-    {
-      "name": "conversionGoals",
-      "description": "Comma-separated primary conversion goals — e.g. 'purchase,lead,phone-call'",
-      "default": "lead,purchase"
-    },
-    {
-      "name": "ga4PropertyId",
-      "description": "GA4 property ID for cross-reference comparison"
-    },
-    {
-      "name": "dataFolderId",
-      "description": "Google Drive folder with manual platform data exports (fallback)"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder to save the tracking audit report"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent email for critical-finding alerts"
+  "config": {
+    "schema": [
+      { "key": "reportFolder", "label": "Files folder for the audit report", "type": "text" }
+    ],
+    "values": {
+      "reportFolder": "/PaidMedia"
     }
+  },
+  "args": [
+    { "name": "clientName", "description": "Client name" },
+    { "name": "websiteUrl", "description": "Client website URL" },
+    { "name": "platforms", "description": "Comma-separated: google,meta,linkedin,tiktok", "default": "google,meta" },
+    { "name": "adAccountIds", "description": "Comma-separated ad account IDs" },
+    { "name": "conversionGoals", "description": "Comma-separated primary conversion goals — e.g. 'purchase,lead,phone-call'", "default": "lead,purchase" },
+    { "name": "ga4PropertyId", "description": "GA4 property ID for cross-reference comparison" },
+    { "name": "recipientEmail", "description": "Where to email the tracking audit summary" }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Collect conversion tracking data for {{clientName}} ({{websiteUrl}}) across the platforms in {{platforms}} (account IDs {{adAccountIds}}, conversion goals {{conversionGoals}}). Pull data via the available ad-platform skills or fall back to exports in Drive folder {{dataFolderId}}. For Google Ads gather each conversion action's type, attribution model, counting setting, enhanced-conversions status, and 30-day counts, flagging zero-firing, last-click, or mis-categorised actions. For Meta gather pixel events with their last-fired times, deduplication keys, and CAPI status. If GA4 property {{ga4PropertyId}} is set, pull its key-event counts as an independent reference. For LinkedIn/TikTok capture tag and conversion-event status. Return a per-platform tag health summary with discrepancies."
+      "name": "Collect tracking data",
+      "skills": ["gog"],
+      "task": "Collect conversion tracking data for {{clientName}} ({{websiteUrl}}) across the platforms in {{platforms}} (account IDs {{adAccountIds}}, conversion goals {{conversionGoals}}). Pull data via the available ad-platform skills. For Google Ads gather each conversion action's type, attribution model, counting setting, enhanced-conversions status, and 30-day counts, flagging zero-firing, last-click, or mis-categorised actions. For Meta gather pixel events with their last-fired times, deduplication keys, and CAPI status. If GA4 property {{ga4PropertyId}} is set, pull its key-event counts as an independent reference. For LinkedIn/TikTok capture tag and conversion-event status. Return a per-platform tag health summary with discrepancies."
     },
     {
       "type": "delegate",
-      "task": "Analyse the tracking data for {{clientName}} ({{websiteUrl}}) and diagnose issues across the platforms in {{platforms}} for the conversions {{conversionGoals}}. Classify each finding as critical (actively miscounting and misdirecting bidding, e.g. undeduplicated pixel+CAPI double-counting or wrong attribution over-reporting), high (significant data-quality gaps), medium (best-practice gaps), or low (minor/preventive). Compare Google Ads versus GA4 counts and Meta versus CRM/GA4 where available, flagging discrepancies over 10% as critical. For every finding state what is wrong, the quantified business impact on spend efficiency, and the step-by-step fix, then produce an overall health rating, an executive summary, and a prioritised implementation plan."
+      "name": "Diagnose & prioritise",
+      "skills": ["gog"],
+      "task": "Analyse the tracking data for {{clientName}} ({{websiteUrl}}) below and diagnose issues across the platforms in {{platforms}} for the conversions {{conversionGoals}}. Classify each finding as critical (actively miscounting and misdirecting bidding, e.g. undeduplicated pixel+CAPI double-counting or wrong attribution over-reporting), high (significant data-quality gaps), medium (best-practice gaps), or low (minor/preventive). Compare Google Ads versus GA4 counts and Meta versus CRM/GA4 where available, flagging discrepancies over 10% as critical. For every finding state what is wrong, the quantified business impact on spend efficiency, and the step-by-step fix, then produce an overall health rating, an executive summary, and a prioritised implementation plan.\n\nTracking data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before delivery",
       "gateType": "review",
-      "prompt": "Tracking audit for {{clientName}} complete. Review the overall health and number of critical issues. Approve to save the full report and action plan to Drive. Deny if the data sources look incomplete and exports need re-checking."
+      "message": "Tracking audit for {{clientName}} is complete. Review the overall health and number of critical issues. Approve to save the report and email the summary, or request changes if the data sources look incomplete.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Save the tracking audit report for {{clientName}}. Create a Google Doc in Drive folder {{driveFolderId}} with the overall health badge and discrepancy analysis, the executive summary, a section per platform with its health score and findings table, and the prioritised implementation plan as a numbered checklist. Create an action-plan Google Sheet listing all findings sorted by severity with effort, expected outcome, status, and owner. If there are any critical findings, send an alert email to {{agentName}} at {{agentEmail}} listing only the critical issues with their fixes and estimated impact on bidding accuracy. Return all URLs."
+      "type": "deterministic",
+      "name": "Save the report",
+      "command": "orch-files save --name \"tracking-audit-{{clientName}}.md\" --content \"$PRIOR\" --folder {{config.reportFolder}} >/dev/null && printf '%s' \"$PRIOR\""
+    },
+    {
+      "type": "deterministic",
+      "name": "Email the audit",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{recipientEmail}}",
+        "subject": "Tracking audit — {{clientName}}",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

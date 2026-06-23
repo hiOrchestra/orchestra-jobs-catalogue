@@ -1,7 +1,7 @@
 {
   "id": "real-estate/owner-prospecting",
   "name": "Owner Prospecting Sequence",
-  "description": "Runs personalized outreach to new property owner leads (e.g. FSBO owners, referrals). Researches the property and owner, drafts a tailored prospecting email, presents for review, sends on approval, and schedules a follow-up in 7 days.",
+  "description": "Reaches out to a new property-owner lead. Researches the property and owner, drafts a tailored prospecting email for your review, sends it on approval, and schedules a 7-day follow-up reminder.",
   "domain": "real-estate",
   "icon": "🏠",
   "tags": [
@@ -15,9 +15,28 @@
   "requiredSkills": [
     "gog"
   ],
+  "requiredConnections": [
+    "gmail"
+  ],
   "difficulty": "intermediate",
   "estimatedMinutes": 12,
   "hasGates": true,
+  "config": {
+    "schema": [
+      { "key": "language", "label": "Email language", "type": "text" },
+      { "key": "agentName", "label": "Agent name (email sign-off)", "type": "text" },
+      { "key": "agentEmail", "label": "Agent email (for follow-up reminder)", "type": "text" },
+      { "key": "agentPhone", "label": "Agent phone", "type": "text" },
+      { "key": "calendarLink", "label": "Calendly link for a valuation meeting", "type": "text" }
+    ],
+    "values": {
+      "language": "Spanish",
+      "agentName": "",
+      "agentEmail": "",
+      "agentPhone": "",
+      "calendarLink": ""
+    }
+  },
   "args": [
     {
       "name": "ownerName",
@@ -39,45 +58,45 @@
       "name": "source",
       "description": "How this lead was identified",
       "default": "manual"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent's full name"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent's email address"
-    },
-    {
-      "name": "agentPhone",
-      "description": "Agent's phone"
-    },
-    {
-      "name": "calendarLink",
-      "description": "Calendly link for booking a valuation meeting"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Research the property and owner",
+      "skills": ["gog"],
+      "timeout": 360,
       "task": "Research the property and owner for a prospecting outreach. The property is at {{propertyAddress}}, the owner is {{ownerName}} ({{ownerEmail}}), and the lead source is {{source}}. Check whether the property is listed on Idealista or Fotocasa and note price, days on market, photo quality, and listing quality, whether it appears on multiple portals (self-managed), the neighborhood's average price per square meter and recent sales activity, and any professional context on the owner. Produce structured findings including a recommended prospecting angle and an estimated property value."
     },
     {
-      "type": "delegate",
-      "task": "Draft a highly personalized prospecting email from {{agentName}} to {{ownerName}} offering a free property valuation and expert listing service, using the research. Keep it under 150 words in Spanish, never pushy and value-first, reference something specific about their property or situation, lead with what the owner gains, and end with a low-friction call to action to book a free valuation via {{calendarLink}} or reply. Produce a subject line and body, plus a separate subject and body for a 7-day follow-up if they do not respond, and a one-sentence note on the personalization angle used."
+      "type": "llm-task",
+      "name": "Draft the prospecting email",
+      "prompt": "Using the research below, write a highly personalized prospecting email from {{config.agentName}} to {{ownerName}} offering a free property valuation and expert listing service. Write in {{config.language}}, under 150 words, never pushy and value-first, reference something specific about their property or situation, lead with what the owner gains, and end with a low-friction call to action to book a free valuation via {{config.calendarLink}} or reply. Sign off as {{config.agentName}} with {{config.agentPhone}}. Output ONLY the finished email body text (no subject line, no markdown fences).\n\nResearch:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before sending",
       "gateType": "review",
-      "prompt": "Prospecting email for {{ownerName}} ({{propertyAddress}}) is ready. Key hook shown below. Approve to send the outreach email and schedule a 7-day follow-up reminder."
+      "message": "Prospecting email for {{ownerName}} ({{propertyAddress}}) is ready. Review the draft below and approve to send the outreach and schedule a 7-day follow-up, or request changes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
+    },
+    {
+      "type": "deterministic",
+      "name": "Send the prospecting email",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{ownerEmail}}",
+        "subject": "Valoración gratuita de su propiedad — {{propertyAddress}}",
+        "body": "{{prev}}"
+      }
     },
     {
       "type": "delegate",
-      "task": "Send the prospecting email to {{ownerName}} at {{ownerEmail}} using the drafted subject and body, signing as {{agentName}} with {{agentPhone}} and including the {{calendarLink}} (omit the booking line if no link is set). Record the sent email so the follow-up can reference it."
-    },
-    {
-      "type": "delegate",
-      "task": "Set up follow-up tracking for {{ownerName}}. Create or update their contact with name {{ownerName}}, email {{ownerEmail}}, phone {{ownerPhone}}, a prospect label, and a note that prospecting started for {{propertyAddress}} via {{source}} with the first email sent today. Create a calendar reminder in 7 days for {{agentEmail}} titled as a follow-up for {{ownerName}} at {{propertyAddress}}, with the prepared follow-up body in the description and the agent and Calendly details filled in. If a Prospects sheet exists, append a row with today's date, owner name and email, property address, source, an outreach-sent status, and a follow-up date 7 days out."
+      "name": "Set up follow-up tracking",
+      "skills": ["gog"],
+      "task": "Set up follow-up tracking for {{ownerName}}. Create or update their contact with name {{ownerName}}, email {{ownerEmail}}, phone {{ownerPhone}}, a prospect label, and a note that prospecting started for {{propertyAddress}} via {{source}} with the first email sent today. Create a calendar reminder in 7 days for {{config.agentEmail}} titled as a follow-up for {{ownerName}} at {{propertyAddress}}, including the {{config.calendarLink}} in the description so a follow-up can be sent. If a Prospects sheet exists, append a row with today's date, owner name and email, property address, source, an outreach-sent status, and a follow-up date 7 days out."
     }
   ]
 }

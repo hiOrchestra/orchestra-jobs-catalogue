@@ -1,7 +1,7 @@
 {
   "id": "support/finance-review",
   "name": "Finance Review",
-  "description": "Pulls financial data from Google Sheets or Drive exports, performs budget variance analysis and cash flow assessment, and produces a financial health report with RED/AMBER/GREEN status, findings and prioritised actions. Saves to Drive and optionally emails recipients.",
+  "description": "Pulls financial data from your Google Sheets or Drive, runs budget variance and cash-flow analysis, writes a financial health report with a RED/AMBER/GREEN status for your review, then saves it to Drive and emails it.",
   "domain": "support",
   "icon": "🛟",
   "tags": [
@@ -11,15 +11,17 @@
     "variance",
     "financial-health",
     "reporting",
-    "monthly-review",
-    "roi"
+    "monthly-review"
   ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 13,
+  "hasGates": true,
   "requiredSkills": [
     "gog"
   ],
-  "difficulty": "intermediate",
-  "estimatedMinutes": 15,
-  "hasGates": true,
+  "requiredConnections": [
+    "gmail"
+  ],
   "args": [
     {
       "name": "clientName",
@@ -44,35 +46,50 @@
       "default": "budget-variance,cash-flow"
     },
     {
-      "name": "recipientEmails",
-      "description": "Comma-separated report recipients"
+      "name": "recipientEmail",
+      "description": "Email to send the finished report to"
     },
     {
       "name": "driveFolderId",
       "description": "Google Drive folder to save the report"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Gather the financial data",
+      "skills": ["gog"],
       "task": "Gather the financial data for a review of {{clientName}} covering the {{period}} period and the focus areas {{analysisFocus}}. If the financial sheet {{financialSheetId}} is set, read all its tabs for P&L, budget vs actuals, cash flow statements and expense breakdowns; otherwise scan the Drive folder {{dataFolderId}} for financial exports. For budget variance, compare budgeted versus actual by category and department, computing variance in dollars and percent and flagging any category overspending by more than 5%. For cash flow, track inflows and outflows over time, identify low or negative cash periods, and estimate runway at the current burn rate. For investments, capture ROI and payback period; for cost optimization, identify the largest expense categories and any anomalies like spikes, duplicate charges or vendor concentration. Flag any data quality issues, missing periods or inconsistencies."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a financial analyst and controller, produce a financial health report for {{clientName}} covering {{period}} and the focus areas {{analysisFocus}}. Assign an overall GREEN/AMBER/RED health score, write a short non-financial executive summary, and provide a budget analysis (distinguishing overspend from under-deployment), a cash flow analysis that always states runway implications, severity-rated findings each citing specific numbers with impact, fix and effort, and prioritised recommendations with expected outcome and owner. Validate the data first and flag anything insufficient; keep recommendations compliance-safe and never advise bypassing approval workflows or audit trails."
+      "type": "llm-task",
+      "name": "Write the financial health report",
+      "prompt": "Acting as a financial analyst and controller, produce a financial health report for {{clientName}} covering {{period}} and the focus areas {{analysisFocus}}, using the gathered data below. Assign an overall GREEN/AMBER/RED health score, write a short non-financial executive summary, and provide a budget analysis (distinguishing overspend from under-deployment), a cash flow analysis that always states runway implications, severity-rated findings each citing specific numbers with impact, fix and effort, and prioritised recommendations with expected outcome and owner. Validate the data first and flag anything insufficient; keep recommendations compliance-safe and never advise bypassing approval workflows or audit trails. Output only the finished report body.\n\nGathered data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before saving",
       "gateType": "review",
-      "prompt": "The finance review for \"{{clientName}}\" ({{period}}) is ready. The health score and top findings are shown below. Approve to save it to Drive and send it to recipients. Deny if the data sources look incomplete."
+      "message": "The finance review for {{clientName}} ({{period}}) is ready. Review the health score and findings below and approve to save it to Drive and email it, or request changes if the data looks incomplete.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Save and distribute the approved finance review for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the client, the {{period}} and today's date, formatted with the health score badge at the top, the executive summary, a budget variance table, a cash flow summary with runway, a findings table, and the prioritised recommendations as a numbered list. If {{recipientEmails}} is set, email the executive summary, health score and top three recommendations with a link to the doc. Report back all URLs."
+      "name": "Save to Drive",
+      "skills": ["gog"],
+      "task": "Save the approved finance review for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the client, the {{period}} and today's date, formatted with the health score badge at the top, the executive summary, a budget variance table, a cash flow summary with runway, a findings table, and the prioritised recommendations as a numbered list. Report back the document URL.\n\nReport:\n{{prev}}"
+    },
+    {
+      "type": "deterministic",
+      "name": "Email the report",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{recipientEmail}}",
+        "subject": "Finance review — {{clientName}} ({{period}})",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

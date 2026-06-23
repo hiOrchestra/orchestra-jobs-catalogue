@@ -1,7 +1,7 @@
 {
   "id": "project-management/spec-to-tasks",
   "name": "Spec to Tasks",
-  "description": "Converts a project specification into a granular, actionable task list. First surfaces spec gaps and ambiguities for resolution, then generates tasks with acceptance criteria, effort estimates, and dependencies. Two approval gates. Saves to Doc + Sheet and optionally pushes to Linear/Jira.",
+  "description": "Converts a project spec into a granular task list. First surfaces gaps and ambiguities for you to resolve, then generates tasks with acceptance criteria, estimates and dependencies. Two approval gates, then saves to Drive.",
   "domain": "project-management",
   "icon": "📋",
   "tags": [
@@ -14,12 +14,12 @@
     "development",
     "planning"
   ],
-  "requiredSkills": [
-    "gog"
-  ],
   "difficulty": "advanced",
   "estimatedMinutes": 12,
   "hasGates": true,
+  "requiredSkills": [
+    "gog"
+  ],
   "args": [
     {
       "name": "projectName",
@@ -44,39 +44,51 @@
     },
     {
       "name": "driveFolderId",
-      "description": "Google Drive folder for saving the task list"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
+      "description": "Google Drive folder for saving the task list (optional)"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Parse the spec",
+      "skills": [
+        "gog"
+      ],
       "task": "Read and parse the project specification for {{projectName}}. If {{specSource}} is a Google Drive URL or file ID, load the full document; otherwise treat it as the spec text. Produce a clean structured representation: every distinct feature or page explicitly mentioned (quoted, with no added features), technical requirements (data models, integrations, APIs, third-party services), design requirements (UI/UX constraints, brand or component library, responsive needs), the tech stack (from the spec or {{techStack}}), the target timeline (from the spec or {{deadline}}), anything explicitly out of scope, and the full raw spec text. Mark anything inferred versus explicitly stated."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a senior PM enforcing strict scope discipline, do a rigorous review of the parsed spec for {{projectName}} to find what is missing or unclear before any task is written. Identify critical gaps that would block implementation, ambiguities with multiple valid interpretations (quoting the ambiguous text), scope-creep risks from vague phrases, technical unknowns needing investigation before estimation, and assumptions the PM must make to proceed. For each gap or ambiguity provide one crisp question for the spec owner, assign a spec quality score from 1-10, and judge whether the spec is ready to proceed."
+      "type": "llm-task",
+      "name": "Gap and ambiguity analysis",
+      "prompt": "Acting as a senior PM enforcing strict scope discipline, do a rigorous review of the parsed spec below for {{projectName}} to find what is missing or unclear before any task is written. Identify critical gaps that would block implementation, ambiguities with multiple valid interpretations (quoting the ambiguous text), scope-creep risks from vague phrases, technical unknowns needing investigation before estimation, and assumptions the PM must make to proceed. For each gap or ambiguity provide one crisp question for the spec owner, assign a spec quality score from 1-10, and judge whether the spec is ready to proceed. Preserve the parsed spec content for later steps. Output the analysis plus the parsed spec.\n\nParsed spec:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Confirm spec readiness",
       "gateType": "review",
-      "prompt": "Spec analysis for {{projectName}} is complete. Review the spec quality score and the list of gaps and ambiguities. The stated assumptions will be treated as confirmed if you approve, and for any critical gap you can answer it in a follow-up message before approving. Approve to proceed with task generation. Deny if the spec needs to be revised first."
+      "message": "Spec analysis for {{projectName}} is complete. Review the spec quality score and the gaps and ambiguities. Stated assumptions will be treated as confirmed if you approve; answer any critical gap in a follow-up before approving. Approve to proceed with task generation, or request changes if the spec needs revising first.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Generate a complete, actionable task list for {{projectName}} from the spec and gap analysis, with a maximum task size of {{taskGranularity}} and using tech stack {{techStack}} for file paths, framework-specific notes, and component names. Every task must reference the spec requirement it implements, with no features beyond the spec. Write acceptance criteria that are testable without interpretation, group tasks into phases (Setup, Core Features by area, Integration, Testing & QA, Deployment), list dependencies, give estimates within the granularity (splitting anything larger), and mark as BLOCKED any task depending on an unresolved gap pending spec clarification."
+      "type": "llm-task",
+      "name": "Generate the task list",
+      "prompt": "Generate a complete, actionable task list for {{projectName}} from the spec and gap analysis below, with a maximum task size of {{taskGranularity}} and using tech stack {{techStack}} for file paths, framework-specific notes, and component names. Every task must reference the spec requirement it implements, with no features beyond the spec. Write acceptance criteria that are testable without interpretation, group tasks into phases (Setup, Core Features by area, Integration, Testing & QA, Deployment), list dependencies, give estimates within the granularity (splitting anything larger), and mark as BLOCKED any task depending on an unresolved gap pending spec clarification. Output the grouped task list.\n\nSpec and gap analysis:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Approve the task list",
       "gateType": "review",
-      "prompt": "Task list for {{projectName}} is ready. Review the task count and phase breakdown. Approve to save as a Google Doc and Sheet and optionally push to Linear/Jira. Deny if task scope or estimates need revision."
+      "message": "Task list for {{projectName}} is ready. Review the task count and phase breakdown. Approve to save as a Google Doc and Sheet and optionally push to Linear/Jira, or request changes if scope or estimates need revision.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Save the task list for {{projectName}}. Create a Google Doc in folder {{driveFolderId}} (Drive root if empty) named for the project and date, with a heading per phase and each task as a checkbox item showing title, description, bulleted acceptance criteria, effort, dependencies, spec reference, and any BLOCKED flag. Create a 'Task Tracker' Google Sheet with columns for phase, task, description, acceptance criteria, effort, dependencies, spec ref, status, assignee, and notes, pre-populated with status Backlog. If a Linear or Jira tool is available, create all tasks there grouped by phase. Return all URLs and a summary of total tasks, blocked tasks, and estimated effort by phase."
+      "name": "Save the task list",
+      "skills": [
+        "gog"
+      ],
+      "task": "Save the approved task list for {{projectName}} below. Create a Google Doc in folder {{driveFolderId}} (Drive root if empty) named for the project and date, with a heading per phase and each task as a checkbox item showing title, description, bulleted acceptance criteria, effort, dependencies, spec reference, and any BLOCKED flag. Create a 'Task Tracker' Google Sheet with columns for phase, task, description, acceptance criteria, effort, dependencies, spec ref, status, assignee, and notes, pre-populated with status Backlog. If a Linear or Jira tool is available, create all tasks there grouped by phase. Return all URLs and a summary of total tasks, blocked tasks, and estimated effort by phase.\n\nApproved task list:\n{{prev}}"
     }
   ]
 }

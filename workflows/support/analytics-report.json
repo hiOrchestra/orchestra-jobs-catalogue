@@ -1,7 +1,7 @@
 {
   "id": "support/analytics-report",
   "name": "Analytics Report",
-  "description": "Pulls business data from Google Sheets or Drive exports, runs KPI and trend analysis across revenue, customers, marketing, operations and support, and produces a structured BI report with executive summary and prioritised recommendations.",
+  "description": "Pulls business data from your Google Sheets or Drive, analyses KPIs and trends across revenue, customers, marketing, operations and support, writes a clear BI report for your review, then saves it to Drive and emails it.",
   "domain": "support",
   "icon": "🛟",
   "tags": [
@@ -10,17 +10,25 @@
     "business-intelligence",
     "reporting",
     "revenue",
-    "customers",
-    "trends",
     "monthly-review"
   ],
-  "requiredSkills": [
-    "gog",
-    "exa-web-search"
-  ],
   "difficulty": "intermediate",
-  "estimatedMinutes": 15,
+  "estimatedMinutes": 12,
   "hasGates": true,
+  "requiredSkills": [
+    "gog"
+  ],
+  "requiredConnections": [
+    "gmail"
+  ],
+  "config": {
+    "schema": [
+      { "key": "companyName", "label": "Your company name (report sign-off)", "type": "text" }
+    ],
+    "values": {
+      "companyName": ""
+    }
+  },
   "args": [
     {
       "name": "clientName",
@@ -45,35 +53,50 @@
       "default": "last-30d"
     },
     {
-      "name": "recipientEmails",
-      "description": "Comma-separated emails to send the report to"
+      "name": "recipientEmail",
+      "description": "Email to send the finished report to"
     },
     {
       "name": "driveFolderId",
       "description": "Google Drive folder to save the report"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
     }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Gather the business data for the analytics report on {{clientName}} titled {{reportTitle}}, covering the focus areas {{analysisFocus}} over the {{dateRange}} period. If the data source {{dataSourceId}} is set, read the Google Sheet or Drive folder and extract the key metrics for each focus area — for revenue (total, month-over-month growth, average deal value, revenue by segment), customers (new customers, churn, retention, LTV), marketing (channel performance, CAC, conversion rates, campaign ROI), operations (efficiency, process times, utilization, error rates), and support (ticket volume, CSAT, first-contact resolution, response times). Note any data quality issues such as missing fields or date gaps, calculate period-over-period changes, and flag every metric that moved more than 10% up or down."
+      "name": "Gather the business data",
+      "skills": ["gog"],
+      "task": "Gather the business data for the analytics report on {{clientName}} titled {{reportTitle}}, covering the focus areas {{analysisFocus}} over the {{dateRange}} period. Read the Google Sheet or Drive folder {{dataSourceId}} and extract the key metrics for each focus area — revenue (total, month-over-month growth, average deal value, revenue by segment), customers (new customers, churn, retention, LTV), marketing (channel performance, CAC, conversion rates, campaign ROI), operations (efficiency, process times, utilization, error rates), and support (ticket volume, CSAT, first-contact resolution, response times). Note any data quality issues such as missing fields or date gaps, calculate period-over-period changes, and flag every metric that moved more than 10% up or down. Return clear structured figures."
     },
     {
-      "type": "delegate",
-      "task": "Acting as an analytics reporter, turn the gathered data into a business intelligence report for {{clientName}} titled {{reportTitle}} over {{dateRange}} for the focus areas {{analysisFocus}}. Write a short non-technical executive summary, then the key findings each connected to a quantified business outcome and a confidence level, a metrics summary with values, changes and status, and prioritised, specific recommendations with expected outcome and effort. Flag any metric with insufficient data and never fill in missing data with assumptions; note data gaps explicitly."
+      "type": "llm-task",
+      "name": "Write the BI report",
+      "prompt": "Using the gathered data below, write a business intelligence report for {{clientName}} titled {{reportTitle}} over {{dateRange}} for the focus areas {{analysisFocus}}. Include a short non-technical executive summary, then key findings each connected to a quantified business outcome and a confidence level, a metrics summary with values, changes and status, and prioritised, specific recommendations with expected outcome and effort. Flag any metric with insufficient data and never fill in missing data with assumptions; note data gaps explicitly. Sign off as {{config.companyName}}. Output only the finished report body.\n\nGathered data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before saving",
       "gateType": "review",
-      "prompt": "The analytics report \"{{reportTitle}}\" for \"{{clientName}}\" is ready. The executive summary and key findings are shown below. Approve to save it to Drive and send it to recipients. Deny if the data sources look incomplete."
+      "message": "The analytics report \"{{reportTitle}}\" for {{clientName}} is ready. Review the draft below and approve to save it to Drive and email it, or request changes to revise it.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Save and distribute the approved analytics report for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named after the report title, client and today's date, formatted with the executive summary at the top, a key findings section, a metrics summary table, a recommendations table sorted by priority, and data quality notes at the bottom. If {{recipientEmails}} is set, email the report summary with a link to the doc using the report title as the subject. Report back all document URLs."
+      "name": "Save to Drive",
+      "skills": ["gog"],
+      "task": "Save the approved analytics report for {{clientName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named after the report title {{reportTitle}}, the client and today's date, formatted with the executive summary at the top, a key findings section, a metrics summary table, a recommendations table sorted by priority, and data quality notes at the bottom. Report back the document URL.\n\nReport:\n{{prev}}"
+    },
+    {
+      "type": "deterministic",
+      "name": "Email the report",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{recipientEmail}}",
+        "subject": "{{reportTitle}} — {{clientName}}",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

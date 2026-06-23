@@ -1,7 +1,7 @@
 {
   "id": "support/infrastructure-health-check",
   "name": "Infrastructure Health Check",
-  "description": "Checks system health across uptime, performance, security, costs and backups, identifies issues and drift from best practices, scores each area 1-10, and produces a prioritised remediation plan with rollback procedures. Alerts on critical findings and saves to Drive on approval.",
+  "description": "Checks system health across uptime, performance, security, costs and backups, scores each area, and writes a remediation plan with rollback steps for your review. Saves it to Drive and emails the summary.",
   "domain": "support",
   "icon": "🛟",
   "tags": [
@@ -12,16 +12,18 @@
     "performance",
     "costs",
     "backups",
-    "health-check",
     "devops"
-  ],
-  "requiredSkills": [
-    "gog",
-    "exa-web-search"
   ],
   "difficulty": "advanced",
   "estimatedMinutes": 15,
   "hasGates": true,
+  "requiredSkills": [
+    "gog",
+    "exa-web-search"
+  ],
+  "requiredConnections": [
+    "gmail"
+  ],
   "args": [
     {
       "name": "systemName",
@@ -42,34 +44,49 @@
     },
     {
       "name": "alertEmail",
-      "description": "Alert email for critical findings"
+      "description": "Email to send the health summary and any critical findings to"
     },
     {
       "name": "driveFolderId",
       "description": "Google Drive folder to save the health report"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Collect health data and research",
+      "skills": ["gog", "exa-web-search"],
       "task": "Collect infrastructure health data for the system {{systemName}} across the check areas {{checkAreas}}, running on the cloud providers {{cloudProviders}}. If the data source {{dataSourceId}} is set, read the Drive folder or Sheet for exported metrics such as uptime logs, performance dashboards, cost reports, security scans and backup logs. Research current best practices for the {{cloudProviders}} stack, common security vulnerabilities, and benchmark uptime and performance targets for this type of system. For each area gather the relevant signals — uptime (availability, incidents, MTTR, SLA compliance), performance (p95/p99 latency, error rates, resource peaks, bottlenecks), security (open vulnerabilities, patch status, access issues, exposed ports), costs (spend trend, unused resources, right-sizing, anomalies), backups (last successful backup, coverage, recovery tests), and compliance (control gaps, audit trail, access reviews). Capture incidents with date, severity, duration and root cause, and flag anything notable."
     },
     {
-      "type": "delegate",
-      "task": "Acting as an infrastructure reliability specialist, produce an infrastructure health report for {{systemName}} across the check areas {{checkAreas}}. Assign an overall GREEN/AMBER/RED health rating, write a short non-technical executive summary, score each area from 1 to 10 with a status, and list findings with severity, impact, fix, a rollback procedure and effort, followed by a prioritised remediation plan. Put reliability and backup findings ahead of cost findings, treat exposed attack surfaces such as open ports, excessive permissions or unpatched CVEs as critical, never recommend a change without an undo path, never sacrifice uptime for cost savings, and treat a root cause recurring across incidents as a systemic issue."
+      "type": "llm-task",
+      "name": "Write the health report",
+      "prompt": "Acting as an infrastructure reliability specialist, produce an infrastructure health report for {{systemName}} across the check areas {{checkAreas}}, using the collected data below. Assign an overall GREEN/AMBER/RED health rating, write a short non-technical executive summary, score each area from 1 to 10 with a status, and list findings with severity, impact, fix, a rollback procedure and effort, followed by a prioritised remediation plan. Put reliability and backup findings ahead of cost findings, treat exposed attack surfaces such as open ports, excessive permissions or unpatched CVEs as critical, never recommend a change without an undo path, never sacrifice uptime for cost savings, and treat a root cause recurring across incidents as a systemic issue. Output only the finished report body.\n\nCollected data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before saving",
       "gateType": "review",
-      "prompt": "The infrastructure health check for \"{{systemName}}\" is complete. The overall health and critical findings are shown below. Approve to save the report to Drive. Deny if the metrics data looks incomplete or stale."
+      "message": "The infrastructure health check for {{systemName}} is complete. Review the overall health and critical findings below and approve to save the report to Drive and email it, or request changes if the metrics look incomplete or stale.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Save the approved infrastructure health report for {{systemName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the system and today's date, formatted with the overall health badge, the executive summary, an area scores table, a findings table including the rollback column, and the remediation plan as a numbered checklist. If any finding is critical and {{alertEmail}} is set, send an alert email titled as a critical infrastructure alert for {{systemName}} listing only the critical findings with their fixes and rollback procedures. Report back all URLs."
+      "name": "Save to Drive",
+      "skills": ["gog"],
+      "task": "Save the approved infrastructure health report for {{systemName}}. Create a Google Doc in the Drive folder {{driveFolderId}} named for the system and today's date, formatted with the overall health badge, the executive summary, an area scores table, a findings table including the rollback column, and the remediation plan as a numbered checklist. Report back the document URL.\n\nReport:\n{{prev}}"
+    },
+    {
+      "type": "deterministic",
+      "name": "Email the summary",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{alertEmail}}",
+        "subject": "Infrastructure health check — {{systemName}}",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

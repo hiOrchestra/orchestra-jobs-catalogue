@@ -1,7 +1,7 @@
 {
   "id": "project-management/project-kickoff",
   "name": "Project Kickoff",
-  "description": "Transforms a brief or spec into a complete project foundation: charter with objectives, scope, RACI matrix, work breakdown structure, risk register, communications plan, and first-sprint task list. Saves docs to Drive and sends kickoff invites.",
+  "description": "Turns a brief into a full project foundation: charter, RACI, work breakdown, risk register, comms plan and a first-sprint task list. You approve the charter, then it saves the docs to Drive and emails the team a kickoff invite.",
   "domain": "project-management",
   "icon": "📋",
   "tags": [
@@ -14,12 +14,23 @@
     "tasks",
     "stakeholders"
   ],
-  "requiredSkills": [
-    "gog"
-  ],
   "difficulty": "advanced",
   "estimatedMinutes": 12,
   "hasGates": true,
+  "requiredSkills": [
+    "gog"
+  ],
+  "requiredConnections": [
+    "gmail"
+  ],
+  "config": {
+    "schema": [
+      { "key": "senderName", "label": "PM name (sign-off)", "type": "text" }
+    ],
+    "values": {
+      "senderName": ""
+    }
+  },
   "args": [
     {
       "name": "projectName",
@@ -47,34 +58,50 @@
     },
     {
       "name": "driveFolderId",
-      "description": "Google Drive folder for project docs"
-    },
-    {
-      "name": "agentName",
-      "description": "PM agent name"
+      "description": "Google Drive folder for project docs (optional)"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Read and analyse the brief",
+      "skills": ["gog"],
       "task": "Read and analyse the project brief for {{projectName}}. If {{projectBrief}} is a Drive link or file ID, load the full document first; otherwise treat it as the brief text. Produce a structured intake summary that extracts measurable objectives, concrete deliverables, constraints (budget {{budget}}, deadline {{deadline}}, and any technical or resource limits), implied assumptions, gaps and open questions that must be answered before work begins, the top 3-5 initial risks, success criteria for 'done', and the technical stack if mentioned."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a senior project manager, use the brief analysis to create a comprehensive, immediately-usable project charter for {{projectName}} (client {{clientName}}, team {{teamMembers}}, deadline {{deadline}}, budget {{budget}}). Include an executive summary, objectives, deliverables, scope and out-of-scope, success criteria, a stakeholder map, a RACI matrix per deliverable, a work breakdown structure organised by phase and epic with effort estimates, a risk register pairing each risk with a mitigation and owner, open questions surfaced honestly as decisions needed, a communications plan, and milestones."
+      "type": "llm-task",
+      "name": "Draft the project charter",
+      "prompt": "Acting as a senior project manager, use the brief analysis below to create a comprehensive, immediately-usable project charter for {{projectName}} (client {{clientName}}, team {{teamMembers}}, deadline {{deadline}}, budget {{budget}}). Include an executive summary, objectives, deliverables, scope and out-of-scope, success criteria, a stakeholder map, a RACI matrix per deliverable, a work breakdown structure organised by phase and epic with effort estimates, a risk register pairing each risk with a mitigation and owner, open questions surfaced honestly as decisions needed, a communications plan, and milestones. Output ONLY the finished charter (no markdown fences).\n\nBrief analysis:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review the charter",
       "gateType": "review",
-      "prompt": "Project charter for {{projectName}} is ready. Review the objectives, open questions, top risks, and milestones. Approve to save to Drive and send kickoff invites. Deny to revise the brief or inputs and re-run."
+      "message": "Project charter for {{projectName}} is ready. Review the objectives, open questions, top risks, and milestones. Approve to save to Drive and send kickoff invites, or request changes to re-run.",
+      "allowFeedback": true,
+      "maxRevisions": 2
+    },
+    {
+      "type": "llm-task",
+      "name": "Generate first-sprint tasks",
+      "prompt": "From the approved charter below, generate a first-sprint task list for {{projectName}}, focusing on Initiation and the first phase epics. Break each epic into concrete tasks each completable by one person in 30 minutes to half a day, with a title, description and done-state, effort estimate, dependencies, and assignee drawn from the charter RACI where specified. Group tasks by epic. Output a clear task list (no markdown fences).\n\nApproved charter:\n{{prev}}"
     },
     {
       "type": "delegate",
-      "task": "Generate a first-sprint task list from the approved charter, focusing on Initiation and the first phase epics. Break each epic into concrete tasks each completable by one person in 30 minutes to half a day, with a title, description and done-state, effort estimate, dependencies, and assignee drawn from the charter RACI where specified. Group tasks by epic, and if a Linear or Jira tool is available also create the tasks there."
+      "name": "Save docs and create tracker",
+      "skills": ["gog"],
+      "task": "Save the project documents for {{projectName}}. Create a formatted Google Doc charter in folder {{driveFolderId}} (Drive root if empty) named for the project and date, using the charter produced earlier in this workflow. Create a task-tracker Google Sheet titled '{{projectName}} — Task Tracker' populated with the first-sprint tasks below. Create a 60-minute kickoff calendar invite for {{teamMembers}} within the next 3 business days. Return all created URLs and a one-paragraph kickoff summary (executive summary, milestones, open questions, and links to the charter and tracker) suitable for emailing the team.\n\nFirst-sprint tasks:\n{{prev}}"
     },
     {
-      "type": "delegate",
-      "task": "Save the project documents and notify the team. Create a formatted Google Doc charter in folder {{driveFolderId}} (Drive root if empty) named for the project and date. Create a task-tracker Google Sheet titled '{{projectName}} — Task Tracker' populated with the first-sprint tasks. Send a kickoff email to {{teamMembers}} with the executive summary, milestones, open questions, and links to the charter and tracker, signed as {{agentName}}. Create a 60-minute kickoff calendar invite for the team within the next 3 business days, and return all created URLs."
+      "type": "deterministic",
+      "name": "Email the kickoff invite",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{teamMembers}}",
+        "subject": "Project Kickoff — {{projectName}}",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "id": "paid-media/campaign-audit",
   "name": "Campaign Audit",
-  "description": "Full-account paid media audit across 8 categories: tracking, structure, bidding, keywords, creative, audiences, competitive, compliance. Grades each A-F, quantifies wasted spend, and produces a prioritised remediation plan. Saves to Drive on approval.",
+  "description": "A full paid-media account audit across 8 areas — tracking, structure, bidding, keywords, creative, audiences, competition and compliance. Grades each, estimates wasted spend, and emails a prioritised fix list once you approve.",
   "domain": "paid-media",
   "icon": "📈",
   "tags": [
@@ -20,66 +20,64 @@
     "gog",
     "exa-web-search"
   ],
+  "requiredConnections": [
+    "gmail"
+  ],
   "difficulty": "advanced",
   "estimatedMinutes": 25,
   "hasGates": true,
-  "args": [
-    {
-      "name": "clientName",
-      "description": "Client name"
-    },
-    {
-      "name": "websiteUrl",
-      "description": "Client website URL"
-    },
-    {
-      "name": "platforms",
-      "description": "Comma-separated platforms to audit: google,meta,linkedin,tiktok",
-      "default": "google,meta"
-    },
-    {
-      "name": "adAccountIds",
-      "description": "Comma-separated ad account IDs"
-    },
-    {
-      "name": "dateRange",
-      "description": "Audit date range: last-30d | last-90d | last-6m",
-      "default": "last-30d"
-    },
-    {
-      "name": "dataFolderId",
-      "description": "Google Drive folder with manual data exports (fallback if no MCP skill)"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder to save the audit report"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent email for critical-finding alerts"
+  "config": {
+    "schema": [
+      { "key": "reportFolder", "label": "Files folder for the audit report", "type": "text" }
+    ],
+    "values": {
+      "reportFolder": "/PaidMedia"
     }
+  },
+  "args": [
+    { "name": "clientName", "description": "Client name" },
+    { "name": "websiteUrl", "description": "Client website URL" },
+    { "name": "platforms", "description": "Comma-separated platforms to audit: google,meta,linkedin,tiktok", "default": "google,meta" },
+    { "name": "adAccountIds", "description": "Comma-separated ad account IDs" },
+    { "name": "dateRange", "description": "Audit date range: last-30d | last-90d | last-6m", "default": "last-30d" },
+    { "name": "recipientEmail", "description": "Where to email the audit summary" }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Gather all paid media account data for {{clientName}} across the platforms in {{platforms}} (account IDs {{adAccountIds}}, covering {{dateRange}}). Pull live data via the available ad-platform skills, or fall back to the CSV/XLSX exports in Drive folder {{dataFolderId}}. For each platform collect the account structure (campaigns, ad groups, keywords), campaign settings and budgets, conversion actions with their attribution models and enhanced-conversions status, keyword quality-score distribution, ad strength ratings, impression share, top search terms, audience sizes, pixel/CAPI status, and any recent change history. Summarise the raw findings per platform."
+      "name": "Gather account data",
+      "skills": ["gog"],
+      "task": "Gather all paid media account data for {{clientName}} ({{websiteUrl}}) across the platforms in {{platforms}} (account IDs {{adAccountIds}}, covering {{dateRange}}). Pull live data via the available ad-platform skills. For each platform collect the account structure (campaigns, ad groups, keywords), campaign settings and budgets, conversion actions with their attribution models and enhanced-conversions status, keyword quality-score distribution, ad strength ratings, impression share, top search terms, audience sizes, pixel/CAPI status, and any recent change history. Summarise the raw findings per platform."
     },
     {
       "type": "delegate",
-      "task": "Run a forensic audit of {{clientName}}'s account data across eight categories: account structure, tracking and measurement, bidding and budget, keywords and targeting, creative, audiences, competitive positioning, and compliance and policy. Score each category Green/Amber/Red, and for every finding state what is wrong, why it matters for the business, exactly how to fix it, the severity, and the effort. Produce an overall A-F grade, a non-technical executive summary, the five most impactful priority actions, estimated monthly wasted spend, the efficiency opportunity, and a list of quick wins."
+      "name": "Forensic 8-category audit",
+      "skills": ["exa-web-search"],
+      "task": "Run a forensic audit of {{clientName}}'s account data (gathered below) across eight categories: account structure, tracking and measurement, bidding and budget, keywords and targeting, creative, audiences, competitive positioning, and compliance and policy. Score each category Green/Amber/Red, and for every finding state what is wrong, why it matters for the business, exactly how to fix it, the severity, and the effort. Produce an overall A-F grade, a non-technical executive summary, the five most impactful priority actions, estimated monthly wasted spend, the efficiency opportunity, and a list of quick wins.\n\nAccount data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before delivery",
       "gateType": "review",
-      "prompt": "Account audit for {{clientName}} complete. Review the overall grade, estimated wasted spend, and top priority actions. Approve to save the full report to Drive and send to the client (or the agent if no client email). Deny if findings need adjustment before delivery."
+      "message": "Account audit for {{clientName}} complete. Review the overall grade, estimated wasted spend, and top priority actions. Approve to save the report and email the summary. Request changes if findings need adjusting before delivery.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Produce and deliver the audit report for {{clientName}}. Create a scannable Google Doc in folder {{driveFolderId}} with the executive summary and overall grade at the top, estimated wasted spend and opportunity highlighted, the top five priority actions as a numbered checklist, a section per category with its Green/Amber/Red status and a findings table, and a quick-wins callout. If a client email is configured, email the executive summary and top five actions inline with a link to the full doc, reply-to {{agentEmail}}. Also create an action-tracker Google Sheet listing all critical and high findings with fix, effort, status, owner, and due date. Return all URLs."
+      "type": "deterministic",
+      "name": "Save the report",
+      "command": "orch-files save --name \"campaign-audit-{{clientName}}.md\" --content \"$PRIOR\" --folder {{config.reportFolder}} >/dev/null && printf '%s' \"$PRIOR\""
+    },
+    {
+      "type": "deterministic",
+      "name": "Email the audit",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{recipientEmail}}",
+        "subject": "Paid media audit — {{clientName}}",
+        "body": "{{prev}}"
+      }
     }
   ]
 }

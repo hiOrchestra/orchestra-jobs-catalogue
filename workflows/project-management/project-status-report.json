@@ -1,7 +1,7 @@
 {
   "id": "project-management/project-status-report",
   "name": "Project Status Report",
-  "description": "Weekly project status report: gathers updates from Gmail threads and the task tracker sheet, compiles a RAG (Red/Amber/Green) status report with accomplishments, blockers, risks, and decisions needed, then sends to stakeholders.",
+  "description": "Weekly project status report: gathers updates from Gmail and the task tracker, compiles a rigorous RAG status with accomplishments, blockers, risks and decisions needed, then emails stakeholders and saves a copy after your review.",
   "domain": "project-management",
   "icon": "📋",
   "tags": [
@@ -13,12 +13,25 @@
     "decisions",
     "transparency"
   ],
-  "requiredSkills": [
-    "gog"
-  ],
   "difficulty": "intermediate",
   "estimatedMinutes": 8,
   "hasGates": true,
+  "requiredSkills": [
+    "gog"
+  ],
+  "requiredConnections": [
+    "gmail"
+  ],
+  "config": {
+    "schema": [
+      { "key": "reportFolder", "label": "Folder for archived reports", "type": "text" },
+      { "key": "senderName", "label": "PM name (sign-off)", "type": "text" }
+    ],
+    "values": {
+      "reportFolder": "/Reports/Status",
+      "senderName": ""
+    }
+  },
   "args": [
     {
       "name": "projectName",
@@ -39,38 +52,44 @@
     },
     {
       "name": "taskSheetId",
-      "description": "Google Sheet ID of the task tracker"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder to archive reports"
-    },
-    {
-      "name": "agentName",
-      "description": "PM agent name"
-    },
-    {
-      "name": "agentEmail",
-      "description": "PM agent email (reply-to)"
+      "description": "Google Sheet ID of the task tracker (optional)"
     }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Gather status data",
+      "skills": ["gog"],
       "task": "Gather project status data for {{projectName}} (reference {{projectRef}}) covering {{reportingPeriod}}. Search Gmail for recent threads about blockers, decisions, completed work, risks, and stakeholder feedback and summarise the key points. If {{taskSheetId}} is set, read the task tracker and count tasks by status, noting any blocked tasks and their owners. Check for unresolved decision requests or pending approvals, and note any milestone dates that have slipped. Return completed work, in-progress items, blockers with owners, pending decisions, slipped milestones, team highlights, and task counts."
     },
     {
-      "type": "delegate",
-      "task": "Compile a weekly status report for {{projectName}} covering {{reportingPeriod}} from the gathered data. Apply RAG status rigorously: GREEN only when on track with no blockers, AMBER for minor risks or a single manageable blocker, RED for a critical blocker, missed or at-risk milestone, or significant scope/budget risk — never report GREEN when blockers exist and always pair RED/AMBER with a specific recovery plan. Make decisions needed explicit, naming the decision, options, and deadline. Keep it readable in under 3 minutes with an executive summary plus the full detail (overall/timeline/budget RAG, completed and planned work, blockers, risks, decisions needed, team highlights, task metrics, and an email subject line with a RAG emoji)."
+      "type": "llm-task",
+      "name": "Compile the RAG report",
+      "prompt": "Compile a weekly status report email body for {{projectName}} covering {{reportingPeriod}} from the gathered data below. Apply RAG status rigorously: GREEN only when on track with no blockers, AMBER for minor risks or a single manageable blocker, RED for a critical blocker, missed or at-risk milestone, or significant scope/budget risk — never report GREEN when blockers exist and always pair RED/AMBER with a specific recovery plan. Make decisions needed explicit, naming the decision, options, and deadline. Keep it readable in under 3 minutes with an executive summary plus the full detail (overall/timeline/budget RAG, completed and planned work, blockers, risks, decisions needed, team highlights, task metrics). Sign off as {{config.senderName}}. Output ONLY the finished email body text (no subject line, no markdown fences).\n\nGathered data:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before sending",
       "gateType": "review",
-      "prompt": "Weekly status report for {{projectName}} is ready. Review the overall status and key blockers. Approve to send to stakeholders ({{stakeholderEmails}}) and archive to Drive. Deny to adjust — if the status is wrong or decisions need editing, re-gather or re-run with corrected data."
+      "message": "Weekly status report for {{projectName}} is ready. Review the overall status and key blockers. Approve to send to {{stakeholderEmails}} and archive, or request changes to re-run with corrected data.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Send and archive the status report. Email it to {{stakeholderEmails}} with the report's subject line and reply-to {{agentEmail}}, formatting an HTML body with a colour-coded status banner, task metrics table, completed and planned lists, blockers table, a prominent decisions-needed section, risks, and team highlights, signed as {{agentName}}. Save a copy as a Google Doc in folder {{driveFolderId}} named for the project and date. If {{taskSheetId}} is set, append a row to a 'Report Log' tab recording the date, overall status, completed-task count, blocker count, and decisions-needed count. Return all URLs."
+      "type": "deterministic",
+      "name": "Send to stakeholders",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{stakeholderEmails}}",
+        "subject": "Status Report — {{projectName}} ({{reportingPeriod}})",
+        "body": "{{prev}}"
+      }
+    },
+    {
+      "type": "deterministic",
+      "name": "Archive the report",
+      "command": "orch-files save --name \"status-report-{{projectRef}}.md\" --content \"$PRIOR\" --folder {{config.reportFolder}}"
     }
   ]
 }

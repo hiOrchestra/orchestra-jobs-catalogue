@@ -1,7 +1,7 @@
 {
   "id": "real-estate/visit-coordination",
   "name": "Visit Coordination",
-  "description": "Triggered after a visit is confirmed. Creates a calendar event, prepares a property dossier, sends confirmation to the lead with dossier attached, and schedules D-1 and H-2 reminder emails. Works from a confirmed date and time.",
+  "description": "Run after a visit is confirmed. Builds a property dossier, creates the calendar event, sends the lead a confirmation with the dossier and the agent a briefing, then schedules D-1 and H-2 reminders. Works from a confirmed date and time.",
   "domain": "real-estate",
   "icon": "🏠",
   "tags": [
@@ -15,9 +15,26 @@
   "requiredSkills": [
     "gog"
   ],
+  "requiredConnections": [
+    "gmail"
+  ],
   "difficulty": "intermediate",
   "estimatedMinutes": 15,
   "hasGates": true,
+  "config": {
+    "schema": [
+      { "key": "language", "label": "Email language", "type": "text" },
+      { "key": "agentName", "label": "Agent name (email sign-off)", "type": "text" },
+      { "key": "agentEmail", "label": "Agent email", "type": "text" },
+      { "key": "agentPhone", "label": "Agent phone", "type": "text" }
+    ],
+    "values": {
+      "language": "Spanish",
+      "agentName": "",
+      "agentEmail": "",
+      "agentPhone": ""
+    }
+  },
   "args": [
     {
       "name": "leadName",
@@ -52,18 +69,6 @@
       "description": "Confirmed visit time (HH:MM, 24h)"
     },
     {
-      "name": "agentName",
-      "description": "Agent's full name"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent's email address"
-    },
-    {
-      "name": "agentPhone",
-      "description": "Agent's phone for confirmation email"
-    },
-    {
       "name": "driveFolderId",
       "description": "Google Drive folder ID containing property photos and info"
     }
@@ -71,40 +76,39 @@
   "steps": [
     {
       "type": "delegate",
-      "task": "Research property {{propertyRef}} at {{propertyAddress}} to build a visit dossier. Read the property data sheet from the Drive folder {{driveFolderId}} if set, review any previous correspondence with {{leadEmail}} to understand their specific interests, and gather local context on the neighborhood, schools, and transport. Produce structured notes covering the property specs, three to five highlights tailored to the lead, a summary of prior correspondence, and the local context."
+      "name": "Research and prepare the dossier",
+      "skills": ["gog"],
+      "timeout": 360,
+      "task": "Research property {{propertyRef}} at {{propertyAddress}} to build a visit dossier for {{leadName}} visiting on {{visitDate}} at {{visitTime}}. Read the property data sheet from the Drive folder {{driveFolderId}} if set, review any previous correspondence with {{leadEmail}} to understand their specific interests, and gather local context on the neighborhood, schools, and transport. Then prepare a professional PDF property dossier including a property overview, three to five highlights tailored to this lead, a floor plan reference if available, a neighborhood guide, and next steps after the visit. Save the PDF and note its file path. Also return structured notes covering the property specs, the tailored highlights, a summary of prior correspondence, and the local context."
     },
     {
       "type": "delegate",
-      "task": "Create a 45-minute calendar event for the property visit titled for {{propertyRef}} and {{leadName}}, on {{visitDate}} at {{visitTime}}, located at {{propertyAddress}}, inviting both {{agentEmail}} and {{leadEmail}}. Include the address, the lead's phone {{leadPhone}}, and the listing URL {{propertyUrl}} in the description. Note the event ID and any video-meeting link generated."
+      "name": "Create the calendar event",
+      "skills": ["gog"],
+      "task": "Create a 45-minute calendar event for the property visit titled for {{propertyRef}} and {{leadName}}, on {{visitDate}} at {{visitTime}}, located at {{propertyAddress}}, inviting both {{config.agentEmail}} and {{leadEmail}}. Include the address, the lead's phone {{leadPhone}}, and the listing URL {{propertyUrl}} in the description. Note the event ID and any video-meeting link generated. Carry forward the dossier notes and PDF path from the previous step."
     },
     {
       "type": "delegate",
-      "task": "Prepare a professional PDF property dossier for {{leadName}} visiting {{propertyAddress}} on {{visitDate}} at {{visitTime}}, using the earlier research. Include a property overview, key highlights tailored to this lead, a floor plan reference if available in the Drive folder, a neighborhood guide, and next steps after the visit. Save the PDF and note its file path."
-    },
-    {
-      "type": "delegate",
-      "task": "Send a visit confirmation email to {{leadName}} at {{leadEmail}}, in the language of their prior emails or Spanish by default. Confirm the visit at {{propertyAddress}} on {{visitDate}} at {{visitTime}}, include the video-meeting link if one exists, give the agent contact details ({{agentName}}, {{agentPhone}}), attach the dossier PDF, and close with a warm welcome."
-    },
-    {
-      "type": "delegate",
-      "task": "Send a pre-visit briefing email to {{agentEmail}} drawn from the research. Include the lead's profile and stated interests, the property highlights, three recommended talking points based on the lead's interests, and any open questions from prior correspondence the agent should address. Keep it under one page."
+      "name": "Send confirmation with dossier",
+      "skills": ["gog"],
+      "task": "Send a visit confirmation email to {{leadName}} at {{leadEmail}}, in {{config.language}}. Confirm the visit at {{propertyAddress}} on {{visitDate}} at {{visitTime}}, include the video-meeting link if one exists, give the agent contact details ({{config.agentName}}, {{config.agentPhone}}), attach the dossier PDF prepared earlier, and close with a warm welcome. Then also send a pre-visit briefing email to {{config.agentEmail}} drawn from the research: include the lead's profile and stated interests, the property highlights, three recommended talking points based on the lead's interests, and any open questions from prior correspondence the agent should address, kept under one page. Confirm both emails were sent."
     },
     {
       "type": "gate",
-      "gateType": "review",
-      "prompt": "Confirmation email + agent briefing sent. Approve to schedule automated reminders: a D-1 reminder to {{leadName}} ({{leadEmail}}) and an H-2 reminder on the morning of the visit. Deny if the visit was rescheduled and you will re-run this workflow with the new date/time."
+      "name": "Approve reminders",
+      "gateType": "confirm",
+      "message": "Confirmation email and agent briefing have been sent for {{leadName}}'s visit on {{visitDate}} at {{visitTime}}. Approve to schedule the D-1 and H-2 reminders, or stop if the visit was rescheduled."
     },
     {
       "type": "delegate",
-      "task": "Schedule a D-1 reminder email to {{leadName}} at {{leadEmail}} for the day before {{visitDate}}, ideally at 10:00. In the same language as the confirmation, remind them of the visit tomorrow at {{visitTime}} at {{propertyAddress}}, give the agent contact {{agentName}} {{agentPhone}}, and offer to reschedule. If direct scheduling is not possible, instead create a calendar reminder for {{agentEmail}} at 09:30 the day before to send it manually."
+      "name": "Schedule D-1 and H-2 reminders",
+      "skills": ["gog"],
+      "task": "Schedule two reminder emails to {{leadName}} at {{leadEmail}} in {{config.language}}. First, a D-1 reminder for the day before {{visitDate}}, ideally at 10:00, reminding them of the visit tomorrow at {{visitTime}} at {{propertyAddress}}, giving the agent contact {{config.agentName}} {{config.agentPhone}}, and offering to reschedule. Second, an H-2 reminder (also to {{leadPhone}} if set) for two hours before {{visitTime}} on {{visitDate}}, warmly confirming the appointment at {{propertyAddress}} and giving {{config.agentPhone}} for last-minute changes. If direct scheduling is not possible, instead create calendar reminders for {{config.agentEmail}} (09:30 the day before, and three hours before the visit time) to send them manually. Confirm what was scheduled."
     },
     {
-      "type": "delegate",
-      "task": "Schedule an H-2 reminder to {{leadName}} at {{leadEmail}} (and {{leadPhone}} if set) for two hours before {{visitTime}} on {{visitDate}}, warmly confirming the appointment at {{propertyAddress}} and giving {{agentPhone}} for last-minute changes. If direct scheduling is not possible, instead create a calendar reminder for {{agentEmail}} three hours before the visit time to send it manually. Confirm what was scheduled."
-    },
-    {
-      "type": "delegate",
-      "task": "Log this visit to the tracking systems. Add a note to {{leadEmail}}'s contact recording the scheduled visit for {{propertyRef}} at {{propertyAddress}} on {{visitDate}} {{visitTime}}. If a Visits tracking sheet exists, append a row with the visit date and time, lead name, email and phone, property reference and address, agent name, and a scheduled status. Summarize what was logged."
+      "type": "deterministic",
+      "name": "Log the visit",
+      "command": "orch-database insert visits --data \"$(jq -n --arg lead {{leadName}} --arg email {{leadEmail}} --arg phone {{leadPhone}} --arg ref {{propertyRef}} --arg addr {{propertyAddress}} --arg d {{visitDate}} --arg t {{visitTime}} '{lead_name:$lead, lead_email:$email, lead_phone:$phone, property_ref:$ref, property_address:$addr, visit_date:$d, visit_time:$t, status:\"scheduled\", logged_at:(now|todate)}')\""
     }
   ]
 }

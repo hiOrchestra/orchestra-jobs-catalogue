@@ -1,7 +1,7 @@
 {
   "id": "real-estate/lead-capture-portals",
   "name": "Lead Capture — Portal Inbound",
-  "description": "Monitors Gmail for new Idealista and Fotocasa leads, qualifies each, sends an instant auto-reply within 60 seconds (no approval), then presents personalized follow-up drafts for review before sending. Logs all contacts to CRM.",
+  "description": "Watches Gmail for new Idealista and Fotocasa leads, qualifies each, fires an instant auto-reply within 60 seconds (no approval), then lets you review personalized follow-ups before they go out. Logs every contact.",
   "domain": "real-estate",
   "icon": "🏠",
   "tags": [
@@ -20,24 +20,21 @@
   "difficulty": "intermediate",
   "estimatedMinutes": 10,
   "hasGates": true,
+  "config": {
+    "schema": [
+      { "key": "agentName", "label": "Agent name (email sign-off)", "type": "text" },
+      { "key": "agentEmail", "label": "Agent email (reply-to)", "type": "text" },
+      { "key": "officePhone", "label": "Phone for signatures", "type": "text" },
+      { "key": "calendarLink", "label": "Booking link for hot leads", "type": "text" }
+    ],
+    "values": {
+      "agentName": "Agente Inmobiliario",
+      "agentEmail": "",
+      "officePhone": "",
+      "calendarLink": ""
+    }
+  },
   "args": [
-    {
-      "name": "agentName",
-      "description": "Agent's full name for email signatures",
-      "default": "Agente Inmobiliario"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent's email address (used as reply-to)"
-    },
-    {
-      "name": "officePhone",
-      "description": "Agent's phone number for email signatures"
-    },
-    {
-      "name": "calendarLink",
-      "description": "Calendly (or equivalent) booking link included in auto-replies to hot leads"
-    },
     {
       "name": "lookbackMinutes",
       "description": "How many minutes back to search for new leads. Set slightly above the cron interval.",
@@ -47,28 +44,24 @@
   "steps": [
     {
       "type": "delegate",
-      "task": "Search the inbox for new, unread inbound lead emails from Idealista and Fotocasa received in the last {{lookbackMinutes}} minutes. Collect each email's sender, subject, body, and date."
-    },
-    {
-      "type": "delegate",
-      "task": "Review each email and keep only genuine lead inquiries, skipping automated portal subscription alerts. For each real lead, extract the contact details and the property they asked about, detect the message language, and score their interest from 1 to 5. Then draft two replies: a short instant acknowledgment promising a personal reply within the hour (include the {{calendarLink}} for leads scoring 3 or higher), and a longer personalized follow-up addressing their specific query. Sign both as {{agentName}} with {{officePhone}}."
-    },
-    {
-      "type": "delegate",
-      "task": "Immediately send the instant acknowledgment to every qualified lead scoring 2 or higher, in the lead's own language and with reply-to set to {{agentEmail}} — no approval needed, to meet the under-60-seconds SLA. Mark each original lead email as read. Do not send anything to leads scoring 1."
+      "name": "Find, qualify and instant-reply",
+      "skills": ["gog"],
+      "timeout": 360,
+      "task": "Search the inbox for new, unread inbound lead emails from Idealista and Fotocasa received in the last {{lookbackMinutes}} minutes, collecting each sender, subject, body and date. Keep only genuine lead inquiries, skipping automated portal subscription alerts. For each real lead, extract the contact details and the property they asked about, detect the message language, and score their interest from 1 to 5. Then immediately send a short instant acknowledgment to every qualified lead scoring 2 or higher — in the lead's own language, with reply-to set to {{config.agentEmail}}, signed as {{config.agentName}} with {{config.officePhone}}, promising a personal reply within the hour and including {{config.calendarLink}} for leads scoring 3 or higher — to meet the under-60-seconds SLA, no approval needed. Mark each handled lead email as read. Do not contact leads scoring 1. Then, for each lead scoring 2 or higher, draft a longer personalized follow-up addressing their specific query, signed the same way. Return the list of leads with their score, contact details, property reference and the follow-up draft for each."
     },
     {
       "type": "gate",
+      "name": "Review follow-ups",
       "gateType": "review",
-      "prompt": "Auto-replies sent. Review the personalized follow-ups below. Approve to send them and log all contacts to CRM. Hot leads (score ≥ 4) will also receive a direct Calendly invitation."
+      "message": "Instant auto-replies have been sent. Review the personalized follow-up drafts below and approve to send them and log all contacts, or request changes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Send the approved personalized follow-up emails to every lead scoring 2 or higher, with reply-to {{agentEmail}} and signed as {{agentName}} with {{officePhone}}. For hot leads (score 4 or higher) who provided a phone number, also draft a short WhatsApp-style introduction and note it in your summary without sending it. Skip leads scoring 1."
-    },
-    {
-      "type": "delegate",
-      "task": "Log every qualified lead (score 2 or higher) to the contacts system with name, email, phone, and a note capturing the property reference, portal source, score, intent, original question, and today's date as the first-contact date. If a Leads spreadsheet exists, append a row with the same details. Report how many contacts were created or updated."
+      "name": "Send follow-ups and log contacts",
+      "skills": ["gog"],
+      "task": "Send the approved personalized follow-up emails to every lead scoring 2 or higher, with reply-to {{config.agentEmail}} and signed as {{config.agentName}} with {{config.officePhone}}. For hot leads (score 4 or higher) who provided a phone number, also draft a short WhatsApp-style introduction and note it in your summary without sending it. Then log every qualified lead (score 2 or higher) to the contacts system with name, email, phone, and a note capturing the property reference, portal source, score, intent, original question, and today's date as the first-contact date. If a Leads spreadsheet exists, append a row with the same details. Report how many contacts were created or updated."
     }
   ]
 }

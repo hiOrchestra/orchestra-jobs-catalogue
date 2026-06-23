@@ -1,7 +1,7 @@
 {
   "id": "marketing/social-publish",
   "name": "Social Publish — Cross-Platform",
-  "description": "Takes approved content (raw text or Drive doc) and publishes platform-native versions to LinkedIn, Twitter/X, Instagram, and/or TikTok. Adapts tone, format, and hashtags for each platform. Logs post URLs to a content tracking sheet.",
+  "description": "Takes approved content (raw text or a Drive doc), cheaply adapts platform-native versions for LinkedIn, Twitter/X, Instagram, and/or TikTok, lets you review, then publishes to each platform. Logs post URLs to a tracking table.",
   "domain": "marketing",
   "icon": "📣",
   "tags": [
@@ -14,64 +14,61 @@
     "cross-platform",
     "distribution"
   ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 8,
+  "hasGates": true,
   "requiredSkills": [
+    "exa-web-search",
+    "gog",
     "twitter",
     "linkedin",
     "instagram"
   ],
-  "difficulty": "intermediate",
-  "estimatedMinutes": 8,
-  "hasGates": true,
-  "args": [
-    {
-      "name": "contentSource",
-      "description": "Raw text content OR a Google Drive file URL/ID"
-    },
-    {
-      "name": "topic",
-      "description": "Topic headline (used when contentSource is a Drive URL)"
-    },
-    {
-      "name": "platforms",
-      "description": "Comma-separated: linkedin,twitter,instagram,tiktok",
-      "default": "linkedin,twitter"
-    },
-    {
-      "name": "tone",
-      "description": "Tone guide for adaptation",
-      "default": "professional and conversational"
-    },
-    {
-      "name": "brandName",
-      "description": "Brand name"
-    },
-    {
-      "name": "scheduledAt",
-      "description": "ISO datetime to schedule or 'now'",
-      "default": "now"
+  "config": {
+    "schema": [
+      { "key": "tone", "label": "Tone for adaptation", "type": "text" }
+    ],
+    "values": {
+      "tone": "professional and conversational"
     }
+  },
+  "args": [
+    { "name": "contentSource", "description": "Raw text content OR a Google Drive file URL/ID" },
+    { "name": "topic", "description": "Topic headline (used when contentSource is a Drive URL)" },
+    { "name": "platforms", "description": "Comma-separated: linkedin,twitter,instagram,tiktok", "default": "linkedin,twitter" },
+    { "name": "brandName", "description": "Brand name" },
+    { "name": "scheduledAt", "description": "ISO datetime to schedule or 'now'", "default": "now" }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Load source and hashtags",
+      "skills": ["gog", "exa-web-search"],
       "task": "Load and normalize the source content from '{{contentSource}}'. If it is a Google Drive URL or file ID, read the full document text; if it is raw text, use it directly. Then research 5-8 trending and relevant hashtags for the topic '{{topic}}' across the target platforms '{{platforms}}'. Return the full text, its word count, and suggested hashtags grouped by platform."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a social media adapter, create platform-native versions of the content for only the platforms in '{{platforms}}', in the '{{tone}}' tone for brand '{{brandName}}'. LinkedIn: a 150-300 word post with a scroll-stopping first line, single-sentence paragraphs, a closing question, and 3 relevant hashtags. Twitter: a 5-10 tweet numbered thread with a strong hook first tweet, each under 280 characters, ending with a takeaway and CTA, with 1-2 hashtags total. Instagram: a 3-sentence caption (hook, value, CTA) plus 8-12 mixed-reach hashtags and a note on the needed visual. TikTok: a 30-second video script with a pattern-interrupt opening, 3 key points, a CTA, and a trending audio suggestion if relevant."
+      "type": "llm-task",
+      "name": "Adapt per platform",
+      "prompt": "Acting as a social media adapter, create platform-native versions of the content below for only the platforms in '{{platforms}}', in the '{{config.tone}}' tone for brand '{{brandName}}'. LinkedIn: a 150-300 word post with a scroll-stopping first line, single-sentence paragraphs, a closing question, and 3 relevant hashtags. Twitter: a 5-10 tweet numbered thread with a strong hook first tweet, each under 280 characters, ending with a takeaway and CTA, with 1-2 hashtags total. Instagram: a 3-sentence caption (hook, value, CTA) plus 8-12 mixed-reach hashtags and a note on the needed visual. TikTok: a 30-second video script with a pattern-interrupt opening, 3 key points, a CTA, and a trending audio suggestion if relevant. Output one clearly-labelled block per requested platform.\n\nSource content and hashtags:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review variants",
       "gateType": "review",
-      "prompt": "Platform variants for '{{topic}}' are ready for '{{platforms}}'. Review each adaptation. Approve to post (at '{{scheduledAt}}'), or deny to revise tone/content inputs and re-run."
+      "message": "Platform variants for '{{topic}}' are ready for '{{platforms}}'. Review each adaptation below. Approve to post (at '{{scheduledAt}}'), or request changes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Publish the approved adapted content to each requested platform in '{{platforms}}', scheduled for '{{scheduledAt}}' (post immediately if 'now'). Post the LinkedIn text with hashtags appended; post the Twitter thread as sequential replies to form a thread; post the Instagram caption with hashtags, and if a visual is required, create a draft reminder and notify the user to attach it manually; for TikTok, save the script to Google Drive named with the topic and date and flag it for manual upload since it cannot be posted via API. Return the status and URL for each platform."
+      "name": "Publish to platforms",
+      "skills": ["twitter", "linkedin", "instagram", "gog"],
+      "task": "Publish the approved adapted content below to each requested platform in '{{platforms}}', scheduled for '{{scheduledAt}}' (post immediately if 'now'). Post the LinkedIn text with hashtags appended; post the Twitter thread as sequential replies to form a thread; post the Instagram caption with hashtags, and if a visual is required, flag it and notify the user to attach it manually; for TikTok, save the script to Google Drive named with the topic and date and flag it for manual upload since it cannot be posted via API. Return the status and URL for each platform.\n\nApproved variants:\n{{prev}}"
     },
     {
-      "type": "delegate",
-      "task": "Log this publishing run to the content tracker. Find a Google Sheet named 'Content Calendar' or 'Social Log', and append one row per platform with the date (or scheduled time), platform, topic '{{topic}}', post URL if available, and status. If no sheet exists, create one with those columns. Return a brief confirmation."
+      "type": "deterministic",
+      "name": "Log the run",
+      "command": "orch-database insert social_log --data \"$(jq -n --arg topic \"{{topic}}\" --arg platforms \"{{platforms}}\" --arg scheduled \"{{scheduledAt}}\" --arg result \"$PRIOR\" '{topic:$topic, platforms:$platforms, scheduled_at:$scheduled, publish_result:$result, run_at:(now|todate)}')\""
     }
   ]
 }

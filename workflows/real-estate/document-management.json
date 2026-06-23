@@ -1,7 +1,7 @@
 {
   "id": "real-estate/document-management",
   "name": "Document Management",
-  "description": "Tracks required documents for a sale or rental transaction. Scans the Drive folder, identifies missing documents, sends reminder emails to clients, and logs document status to the tracking sheet. Runs weekly or on document arrival.",
+  "description": "Tracks the documents needed for a sale or rental. Scans the Drive folder, finds what is missing, lets you review, then emails the client a friendly reminder and logs the status. Runs weekly or on demand.",
   "domain": "real-estate",
   "icon": "🏠",
   "tags": [
@@ -15,9 +15,22 @@
   "requiredSkills": [
     "gog"
   ],
+  "requiredConnections": [
+    "gmail"
+  ],
   "difficulty": "intermediate",
   "estimatedMinutes": 8,
   "hasGates": true,
+  "config": {
+    "schema": [
+      { "key": "language", "label": "Reminder email language", "type": "text" },
+      { "key": "agentName", "label": "Agent name (email sign-off)", "type": "text" }
+    ],
+    "values": {
+      "language": "Spanish",
+      "agentName": ""
+    }
+  },
   "args": [
     {
       "name": "transactionRef",
@@ -43,37 +56,43 @@
     {
       "name": "driveFolderId",
       "description": "Google Drive folder ID for this transaction's documents"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent's full name for email signatures"
-    },
-    {
-      "name": "agentEmail",
-      "description": "Agent's email address"
     }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Scan the Drive folder {{driveFolderId}} for the {{transactionType}} transaction {{transactionRef}} on property {{propertyRef}}. List every file and classify each by document type (ID/passport, NIE, employment contract, payslip, bank statement, nota simple, energy certificate, deed, mortgage offer, or other), noting the file name and received date."
+      "name": "Scan documents and find what is missing",
+      "skills": ["gog"],
+      "task": "Scan the Drive folder {{driveFolderId}} for the {{transactionType}} transaction {{transactionRef}} on property {{propertyRef}}. List every file and classify each by document type (ID/passport, NIE, employment contract, payslip, bank statement, nota simple, energy certificate, deed, mortgage offer, or other), noting the file name and received date. Then, acting as a Spanish real estate compliance specialist, compare the received documents against the standard checklist for this {{transactionType}} transaction and identify every document still missing. For each missing document, name it clearly, explain why it is required, describe in plain language where to obtain it, and rate its urgency. Also compute an overall completeness percentage and a two-sentence status summary."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a Spanish real estate compliance specialist, compare the received documents against the standard checklist for this {{transactionType}} transaction and identify every document still missing. For each missing document, name it clearly, explain why it is required, describe in plain language where to obtain it, and rate its urgency. Also compute an overall completeness percentage and a two-sentence status summary."
+      "type": "llm-task",
+      "name": "Draft the reminder email",
+      "prompt": "Using the document status below, write a friendly but professional document reminder email to {{clientName}} in {{config.language}}. Open with the current progress percentage, give a numbered list of the missing documents with plain-language instructions on how to obtain each, mention they can upload to the shared Drive folder, and offer to answer questions. Sign as {{config.agentName}}. Output ONLY the finished email body text (no subject line, no markdown fences).\n\nDocument status:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review before sending",
       "gateType": "review",
-      "prompt": "Document status for {{clientName}} ({{transactionRef}}): review the missing documents below. Approve to send a reminder email to the client listing what is still needed."
+      "message": "Document status for {{clientName}} ({{transactionRef}}) is ready. Review the reminder email draft below and approve to send it to the client, or request changes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Send a friendly but professional document reminder email to {{clientName}} at {{clientEmail}}, in Spanish by default unless prior emails were in another language. Open with the current progress percentage, give a numbered list of missing documents with plain-language instructions on how to obtain each, include a shareable upload link to the Drive folder {{driveFolderId}}, and offer to answer questions. Sign as {{agentName}} with the subject referencing pending documentation for {{propertyRef}}."
+      "type": "deterministic",
+      "name": "Send the reminder",
+      "provider": "composio",
+      "tool": "GMAIL_SEND_EMAIL",
+      "args": {
+        "recipient_email": "{{clientEmail}}",
+        "subject": "Documentación pendiente — {{propertyRef}}",
+        "body": "{{prev}}"
+      }
     },
     {
-      "type": "delegate",
-      "task": "Log the document status update. If a Transactions tracking sheet exists, update the row for {{transactionRef}} with today's check date, the completeness percentage, the list of missing document names, and whether a reminder was sent. Also add a note to {{clientEmail}}'s contact recording the document check result for {{transactionRef}} and that a reminder was sent."
+      "type": "deterministic",
+      "name": "Log the document check",
+      "command": "orch-database insert document_checks --data \"$(jq -n --arg ref {{transactionRef}} --arg prop {{propertyRef}} --arg client {{clientEmail}} '{transaction_ref:$ref, property_ref:$prop, client_email:$client, reminder_sent:true, checked_at:(now|todate)}')\""
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "id": "marketing/content-calendar",
   "name": "Content Calendar Generator",
-  "description": "Generates a 4-week content calendar: researches monthly trends, maps weekly themes to content pillars, produces full post copy drafts with platform-native formatting, saves to a Google Sheet, and creates Google Calendar publishing reminders.",
+  "description": "Researches monthly trends, then cheaply drafts a 4-week content calendar — weekly themes, full post copy with platform-native formatting, and hashtags. You review and approve, then it saves the calendar to your Files.",
   "domain": "marketing",
   "icon": "📣",
   "tags": [
@@ -12,75 +12,54 @@
     "editorial",
     "social"
   ],
+  "difficulty": "intermediate",
+  "estimatedMinutes": 12,
+  "hasGates": true,
   "requiredSkills": [
     "exa-web-search"
   ],
-  "difficulty": "intermediate",
-  "estimatedMinutes": 15,
-  "hasGates": true,
-  "args": [
-    {
-      "name": "brandName",
-      "description": "Brand name"
-    },
-    {
-      "name": "targetAudience",
-      "description": "Primary audience persona"
-    },
-    {
-      "name": "pillars",
-      "description": "Comma-separated content pillars",
-      "default": "thought-leadership,education,community"
-    },
-    {
-      "name": "platforms",
-      "description": "Comma-separated target platforms",
-      "default": "linkedin,twitter"
-    },
-    {
-      "name": "monthYear",
-      "description": "Target month in YYYY-MM format"
-    },
-    {
-      "name": "postsPerWeek",
-      "description": "Number of posts per week",
-      "default": "4"
-    },
-    {
-      "name": "brandVoice",
-      "description": "Brand voice description",
-      "default": "expert, clear, and conversational"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder for saving the calendar sheet"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent's name"
+  "config": {
+    "schema": [
+      { "key": "brandVoice", "label": "Brand voice", "type": "text" },
+      { "key": "folder", "label": "Files folder to save into", "type": "text" }
+    ],
+    "values": {
+      "brandVoice": "expert, clear, and conversational",
+      "folder": "/Marketing"
     }
+  },
+  "args": [
+    { "name": "brandName", "description": "Brand name" },
+    { "name": "targetAudience", "description": "Primary audience persona" },
+    { "name": "pillars", "description": "Comma-separated content pillars", "default": "thought-leadership,education,community" },
+    { "name": "platforms", "description": "Comma-separated target platforms", "default": "linkedin,twitter" },
+    { "name": "monthYear", "description": "Target month in YYYY-MM format" },
+    { "name": "postsPerWeek", "description": "Number of posts per week", "default": "4" }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Research monthly trends",
+      "skills": ["exa-web-search"],
       "task": "Research content trends for the month {{monthYear}} to inform a calendar for {{brandName}} (audience: {{targetAudience}}), covering the pillars '{{pillars}}' on platforms '{{platforms}}'. Find top trending topics in the niche for that month, relevant industry events, product launches or cultural moments to anchor content to, 5 competitor accounts and the themes they are likely to cover, and evergreen topics that always perform for this audience. Identify a seasonal or timely hook for each of the 4 weeks, and return weekly themes with rationale and key dates."
     },
     {
-      "type": "delegate",
-      "task": "Acting as a content strategist, build a complete 4-week social calendar for {{brandName}} targeting '{{targetAudience}}', covering pillars '{{pillars}}' on platforms '{{platforms}}' in the '{{brandVoice}}' voice, with {{postsPerWeek}} posts per week for {{monthYear}}, using the weekly themes from research. For each post assign a weekday date, platform, pillar, format (single-post, thread, carousel, video-script, or story), a working headline, a full platform-native copy draft, and hashtags. Distribute pillars roughly evenly, anchor at least one post per week to a timely event, and avoid more than two of the same format in a row on the same platform."
+      "type": "llm-task",
+      "name": "Build the calendar",
+      "prompt": "Acting as a content strategist, build a complete 4-week social calendar for {{brandName}} targeting '{{targetAudience}}', covering pillars '{{pillars}}' on platforms '{{platforms}}' in the '{{config.brandVoice}}' voice, with {{postsPerWeek}} posts per week for {{monthYear}}, using the weekly themes from the research below. For each post assign a weekday date, platform, pillar, format (single-post, thread, carousel, video-script, or story), a working headline, a full platform-native copy draft, and hashtags. Distribute pillars roughly evenly, anchor at least one post per week to a timely event, and avoid more than two of the same format in a row on the same platform. Output a clean markdown table with columns Week, Date, Platform, Pillar, Format, Headline, Copy Draft, Hashtags, Status (set every Status to 'Draft').\n\nWeekly themes from research:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review the calendar",
       "gateType": "review",
-      "prompt": "The 4-week content calendar for {{brandName}} ({{monthYear}}) is ready — {{postsPerWeek}} posts/week across '{{platforms}}'. Review the weekly theme breakdown. Approve to save to a Google Sheet and create publishing reminders, or deny to adjust pillars/themes and re-run."
+      "message": "The 4-week content calendar for {{brandName}} ({{monthYear}}) is ready — {{postsPerWeek}} posts/week across '{{platforms}}'. Review the themes and post drafts below. Approve to save to your Files, or request changes to adjust pillars/themes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Save the approved calendar to Google Drive. Create a Google Sheet in folder '{{driveFolderId}}' (or Drive root if empty) named 'Content Calendar {{monthYear}} — {{brandName}}'. Add a bold header row with columns Week, Date, Platform, Pillar, Format, Headline, Copy Draft, Hashtags, Visual Note, and Status, then insert one row per planned post with Status set to 'Draft'. Return the Google Sheet URL."
-    },
-    {
-      "type": "delegate",
-      "task": "Create Google Calendar publishing reminders for each date in the calendar. For each unique publishing date, create an event for {{agentName}} at 09:00 titled 'Publish: [platform] — [headline]' with a description containing the copy draft and hashtags, grouping multiple posts on the same date into a single event. Return a summary of how many events were created."
+      "type": "deterministic",
+      "name": "Save to Files",
+      "command": "orch-files save --name \"Content Calendar {{monthYear}} — {{brandName}}.md\" --content \"$PRIOR\" --folder \"{{config.folder}}\""
     }
   ]
 }

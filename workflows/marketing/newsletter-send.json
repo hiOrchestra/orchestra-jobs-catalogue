@@ -1,7 +1,7 @@
 {
   "id": "marketing/newsletter-send",
   "name": "Newsletter Send",
-  "description": "Researches a topic, writes a complete newsletter issue, creates a Beehiiv draft for preview, then sends on explicit approval. Two-gate model: content quality gate + irreversible send gate. Logs metadata and schedules a 7-day performance review.",
+  "description": "Researches a topic, cheaply writes a complete newsletter issue, then creates a Beehiiv draft for preview. Two-gate model: a content-quality review, then an explicit send confirmation. Logs the send and schedules a 7-day performance review.",
   "domain": "marketing",
   "icon": "📣",
   "tags": [
@@ -12,74 +12,76 @@
     "publish",
     "content"
   ],
-  "requiredSkills": [
-    "beehiiv"
-  ],
   "difficulty": "intermediate",
   "estimatedMinutes": 12,
   "hasGates": true,
-  "args": [
-    {
-      "name": "publicationId",
-      "description": "Beehiiv publication ID from dashboard"
-    },
-    {
-      "name": "issueTitle",
-      "description": "Issue title or working title"
-    },
-    {
-      "name": "topic",
-      "description": "Theme or topic for this issue"
-    },
-    {
-      "name": "audienceSegment",
-      "description": "Beehiiv audience segment ID or 'all'",
-      "default": "all"
-    },
-    {
-      "name": "brandVoice",
-      "description": "Brand voice description",
-      "default": "expert, conversational, no jargon"
-    },
-    {
-      "name": "notesDocId",
-      "description": "Google Drive doc ID with outline or notes (optional)"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent's name"
+  "requiredSkills": [
+    "exa-web-search",
+    "beehiiv",
+    "gog"
+  ],
+  "config": {
+    "schema": [
+      { "key": "brandVoice", "label": "Brand voice", "type": "text" }
+    ],
+    "values": {
+      "brandVoice": "expert, conversational, no jargon"
     }
+  },
+  "args": [
+    { "name": "publicationId", "description": "Beehiiv publication ID from dashboard" },
+    { "name": "issueTitle", "description": "Issue title or working title" },
+    { "name": "topic", "description": "Theme or topic for this issue" },
+    { "name": "audienceSegment", "description": "Beehiiv audience segment ID or 'all'", "default": "all" }
   ],
   "steps": [
     {
       "type": "delegate",
-      "task": "Research the newsletter topic '{{topic}}' for this issue. Find the 5 most interesting or actionable pieces of content published on the topic in the last 7 days, any trending data, studies, or headlines worth citing, and 1-2 contrarian or underreported angles. If a notes doc '{{notesDocId}}' is provided, read it for an existing outline or notes to incorporate. Summarize the top stories, key stats with sources, a suggested angle, and an opening hook."
+      "name": "Research the topic",
+      "skills": ["exa-web-search"],
+      "task": "Research the newsletter topic '{{topic}}' for this issue. Find the 5 most interesting or actionable pieces of content published on the topic in the last 7 days, any trending data, studies, or headlines worth citing, and 1-2 contrarian or underreported angles. Summarize the top stories, key stats with sources, a suggested angle, and an opening hook."
     },
     {
-      "type": "delegate",
-      "task": "Acting as an expert newsletter writer, write a complete newsletter issue on '{{topic}}' in the '{{brandVoice}}' voice for '{{audienceSegment}}' subscribers, using the research. Produce a specific, curiosity-driven subject line (max 50 chars), a complementary preview text (max 90 chars), an opening hook section, a main section of 3-5 actionable insights or stories with links and context, a short personal quick-take section, and a clear single-action CTA. Target a 3-5 minute read and avoid generic AI filler phrases. Provide both an HTML body and a plain-text fallback."
-    },
-    {
-      "type": "gate",
-      "gateType": "review",
-      "prompt": "Newsletter draft for '{{issueTitle}}' is ready. Review the subject line, preheader, and opening section. Approve to create a Beehiiv draft, or deny to regenerate with tweaked topic/voice inputs."
-    },
-    {
-      "type": "delegate",
-      "task": "Create a newsletter draft in Beehiiv from the approved issue content. Create a post under publication '{{publicationId}}' with title '{{issueTitle}}', the preheader as subtitle, the HTML body as content, audience '{{audienceSegment}}', and draft status. Return the Beehiiv post ID, draft preview URL, and web URL. If Beehiiv is unavailable, save the HTML to Google Drive named after the issue title and return the Drive URL instead."
+      "type": "llm-task",
+      "name": "Write the issue",
+      "prompt": "Acting as an expert newsletter writer, write a complete newsletter issue on '{{topic}}' in the '{{config.brandVoice}}' voice for '{{audienceSegment}}' subscribers, using the research below. Produce a specific, curiosity-driven subject line (max 50 chars), a complementary preview text (max 90 chars), an opening hook section, a main section of 3-5 actionable insights or stories with links and context, a short personal quick-take section, and a clear single-action CTA. Target a 3-5 minute read and avoid generic AI filler phrases. Output the subject line and preview text on their own labelled lines at the top, then the full HTML body, then a plain-text fallback.\n\nResearch:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review the draft",
       "gateType": "review",
-      "prompt": "The Beehiiv draft is live — preview it at the URL above. This gate confirms the SEND action: once approved, the newsletter goes to '{{audienceSegment}}' subscribers. Deny to keep it as a draft."
+      "message": "Newsletter draft for '{{issueTitle}}' is ready. Review the subject line, preview text, and opening section below. Approve to create a Beehiiv draft, or request changes.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
       "type": "delegate",
-      "task": "Send the approved Beehiiv newsletter draft. Using the post ID from the draft step, set the post status to confirmed to trigger sending to subscribers. Return the final sent status and web URL."
+      "name": "Create Beehiiv draft",
+      "skills": ["beehiiv"],
+      "task": "Create a newsletter draft in Beehiiv from the approved issue content below. Create a post under publication '{{publicationId}}' with title '{{issueTitle}}', the preview text as subtitle, the HTML body as content, audience '{{audienceSegment}}', and draft status. Return the Beehiiv post ID, draft preview URL, and web URL. If Beehiiv is unavailable, save the HTML to your Files named after the issue title and return that path instead.\n\nApproved issue:\n{{prev}}"
+    },
+    {
+      "type": "gate",
+      "name": "Confirm send",
+      "gateType": "confirm",
+      "message": "The Beehiiv draft is live — preview it at the URL above. This confirms the SEND action: once approved, the newsletter goes to '{{audienceSegment}}' subscribers. Deny to keep it as a draft."
     },
     {
       "type": "delegate",
-      "task": "Log the newsletter send. Find a Google Sheet named 'Newsletter Log' and, if present, append a row with today's date, issue title '{{issueTitle}}', topic '{{topic}}', the subject line, estimated read minutes, the Beehiiv URL, and audience '{{audienceSegment}}'. Then create a calendar event 7 days from now titled 'Newsletter performance check: {{issueTitle}}' for {{agentName}} to review open and click rates."
+      "name": "Send the newsletter",
+      "skills": ["beehiiv"],
+      "task": "Send the approved Beehiiv newsletter draft. Using the post ID from the draft step output below, set the post status to confirmed to trigger sending to '{{audienceSegment}}' subscribers. Return the final sent status and web URL.\n\nDraft details:\n{{prev}}"
+    },
+    {
+      "type": "deterministic",
+      "name": "Log the send",
+      "command": "orch-database insert newsletter_log --data \"$(jq -n --arg title \"{{issueTitle}}\" --arg topic \"{{topic}}\" --arg segment \"{{audienceSegment}}\" --arg result \"$PRIOR\" '{issue_title:$title, topic:$topic, audience_segment:$segment, send_result:$result, sent_at:(now|todate)}')\""
+    },
+    {
+      "type": "delegate",
+      "name": "Schedule performance review",
+      "skills": ["gog"],
+      "task": "Create a Google Calendar event 7 days from now titled 'Newsletter performance check: {{issueTitle}}' to review open and click rates for the '{{topic}}' issue. Return a confirmation."
     }
   ]
 }

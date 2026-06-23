@@ -1,7 +1,7 @@
 {
   "id": "paid-media/campaign-brief",
   "name": "Campaign Brief — Paid Media Plan",
-  "description": "Produces a cross-platform paid media plan from a business objective and budget: researches benchmarks and competitors, selects channels with rationale, allocates budget, defines campaign structure and bidding, forecasts outcomes, and documents the measurement framework. Saves to Drive.",
+  "description": "Turns a goal and budget into a cross-platform paid media plan: researches benchmarks and competitors, picks channels, splits budget, sets campaign structure and bidding, and forecasts outcomes. Saved to your Files on approval.",
   "domain": "paid-media",
   "icon": "📈",
   "tags": [
@@ -16,79 +16,55 @@
     "planning"
   ],
   "requiredSkills": [
-    "gog",
     "exa-web-search"
   ],
   "difficulty": "advanced",
   "estimatedMinutes": 25,
   "hasGates": true,
-  "args": [
-    {
-      "name": "clientName",
-      "description": "Client name"
-    },
-    {
-      "name": "businessObjective",
-      "description": "Business goal for this campaign — e.g. 'generate 50 qualified leads/month'"
-    },
-    {
-      "name": "targetAudience",
-      "description": "Target audience description"
-    },
-    {
-      "name": "monthlyBudget",
-      "description": "Total monthly budget (e.g. '$5,000')"
-    },
-    {
-      "name": "geography",
-      "description": "Target geography"
-    },
-    {
-      "name": "flightStartDate",
-      "description": "Campaign start date (YYYY-MM-DD)"
-    },
-    {
-      "name": "flightEndDate",
-      "description": "Campaign end date (YYYY-MM-DD)"
-    },
-    {
-      "name": "platforms",
-      "description": "Platforms to consider — leave empty to let workflow recommend: google,meta,linkedin,display"
-    },
-    {
-      "name": "competitors",
-      "description": "Comma-separated competitor domains for research"
-    },
-    {
-      "name": "differentiators",
-      "description": "Key product/service differentiators"
-    },
-    {
-      "name": "driveFolderId",
-      "description": "Google Drive folder to save the media plan"
-    },
-    {
-      "name": "agentName",
-      "description": "Agent name"
+  "config": {
+    "schema": [
+      { "key": "planFolder", "label": "Files folder for the media plan", "type": "text" }
+    ],
+    "values": {
+      "planFolder": "/PaidMedia"
     }
+  },
+  "args": [
+    { "name": "clientName", "description": "Client name" },
+    { "name": "businessObjective", "description": "Business goal — e.g. 'generate 50 qualified leads/month'" },
+    { "name": "targetAudience", "description": "Target audience description" },
+    { "name": "monthlyBudget", "description": "Total monthly budget (e.g. '$5,000')" },
+    { "name": "geography", "description": "Target geography" },
+    { "name": "flightStartDate", "description": "Campaign start date (YYYY-MM-DD)" },
+    { "name": "flightEndDate", "description": "Campaign end date (YYYY-MM-DD)" },
+    { "name": "platforms", "description": "Platforms to consider — leave empty to let the plan recommend: google,meta,linkedin,display" },
+    { "name": "competitors", "description": "Comma-separated competitor domains for research" },
+    { "name": "differentiators", "description": "Key product/service differentiators" }
   ],
   "steps": [
     {
       "type": "delegate",
+      "name": "Market research",
+      "skills": ["exa-web-search"],
       "task": "Conduct paid media market research for {{clientName}} given the objective {{businessObjective}}, audience {{targetAudience}}, geography {{geography}}, and monthly budget {{monthlyBudget}}. Find industry CPC/CPA benchmarks for Google Search, CPM/CPL benchmarks for Meta, audience size estimates, and seasonality trends. Research the competitors in {{competitors}} for their paid presence, estimated budgets, creative angles, and offers. Map the search demand landscape (top keywords, volumes, CPC ranges, intent) for the objective in the geography. Evaluate each candidate platform (Google Search, Shopping, Performance Max, Meta, LinkedIn, TikTok, Display/Programmatic, YouTube) for fit against the objective and audience. Summarise benchmarks, search demand, competitor presence, and platform fit scores with rationale."
     },
     {
-      "type": "delegate",
-      "task": "Build a comprehensive paid media plan for {{clientName}} using the research, for objective {{businessObjective}}, budget {{monthlyBudget}}, geography {{geography}}, flight {{flightStartDate}} to {{flightEndDate}}, differentiators {{differentiators}}, and the requested platforms in {{platforms}} (recommend channels if that is empty). Select platforms where each earns its budget, allocate budget in dollars and percentages with diminishing returns in mind, define campaign-level structure per platform, choose bidding strategies matched to conversion-data maturity, forecast realistic outcomes as ranges using the benchmarks, define the measurement framework and attribution, and flag critical dependencies and a milestone timeline. Be specific on numbers."
+      "type": "llm-task",
+      "name": "Build the media plan",
+      "prompt": "Build a comprehensive paid media plan for {{clientName}} using the research below, for objective {{businessObjective}}, budget {{monthlyBudget}}, geography {{geography}}, flight {{flightStartDate}} to {{flightEndDate}}, differentiators {{differentiators}}, and the requested platforms in {{platforms}} (recommend channels if that is empty). Select platforms where each earns its budget, allocate budget in dollars and percentages with diminishing returns in mind, define campaign-level structure per platform, choose bidding strategies matched to conversion-data maturity, forecast realistic outcomes as ranges using the benchmarks, define the measurement framework and attribution, and flag critical dependencies and a milestone timeline. Be specific on numbers. Output a clean, well-structured plan document.\n\nResearch:\n{{prev}}"
     },
     {
       "type": "gate",
+      "name": "Review the plan",
       "gateType": "review",
-      "prompt": "Paid media plan for {{clientName}} is ready. Review the platform allocation and projected outcomes. Approve to save to Drive. Deny to adjust budget, platforms, or objective and re-run."
+      "message": "Paid media plan for {{clientName}} is ready. Review the platform allocation and projected outcomes. Approve to save it to your Files, or request changes to budget, platforms, or objective and re-run.",
+      "allowFeedback": true,
+      "maxRevisions": 2
     },
     {
-      "type": "delegate",
-      "task": "Save the paid media plan for {{clientName}} to Google Drive. Create a Google Doc in folder {{driveFolderId}} with the executive summary, a platform strategy table, the campaign overview table, the bidding strategy, a projected outcomes table with ranges, the measurement framework, a timeline table, and critical dependencies as a checklist. Create a budget-tracker Google Sheet pre-populated with all campaigns and their budgets and blank actuals. Create a calendar event titled for {{clientName}}'s campaign launch on {{flightStartDate}} at 09:00 for {{agentName}} describing the critical dependencies. Return all document URLs."
+      "type": "deterministic",
+      "name": "Save the plan",
+      "command": "orch-files save --name \"media-plan-{{clientName}}.md\" --content \"$PRIOR\" --folder {{config.planFolder}}"
     }
   ]
 }
