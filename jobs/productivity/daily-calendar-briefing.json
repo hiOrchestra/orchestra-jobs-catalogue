@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "daily-calendar-briefing",
+  "name": "Daily calendar briefing",
+  "description": "Every morning, list today's calendar events with a one-line summary of each. Requires Google Calendar connected on Composio.",
+  "category": "productivity",
+  "features": [
+    "composio"
+  ],
+  "message": "Summarize today's calendar into a briefing. Fetch today's events with the orch-composio CLI: `orch-composio execute GOOGLECALENDAR_EVENTS_LIST --args '{\"timeMin\":\"<start of today, ISO8601, user's timezone>\",\"timeMax\":\"<end of today, ISO8601>\",\"single_events\":true,\"order_by\":\"startTime\"}'` (run `orch-composio schema --slug GOOGLECALENDAR_EVENTS_LIST` first if you need the exact arg names). For each event: start time, end time, title, attendees (just names), and a one-sentence purpose. Highlight back-to-back meetings or conflicts at the top. If 0 events, say 'No meetings today.' If Google Calendar isn't connected, tell the user to connect it on the portal Integrations page.",
+  "placeholders": [],
+  "suggestedSchedule": {
+    "type": "daily",
+    "time": "08:00"
+  },
+  "suggestedOutputs": {},
+  "tags": [
+    "calendar",
+    "briefing",
+    "daily",
+    "composio"
+  ],
+  "popular": true
+}

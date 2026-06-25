@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "github-pr-digest",
+  "name": "GitHub PR digest",
+  "description": "Daily summary of open PRs across the repos you watch — author, age, review state. Requires GitHub connected on Composio.",
+  "category": "reports",
+  "features": [
+    "composio"
+  ],
+  "message": "List all open pull requests across these repos: {repos}. Use the orch-composio CLI: find the action with `orch-composio tools --toolkit github --search 'list pull requests'`, confirm its args with `orch-composio schema --slug <SLUG>`, then `orch-composio execute <SLUG> --args '{...}'` per repo (filter to open PRs). For each PR: repo, title, author, age in days, review state (Approved / Changes Requested / Awaiting Review), and a one-line description. Sort 'Awaiting Review > 2 days' to the top, then by age. If 0 open PRs, say 'No open PRs across watched repos.' If GitHub isn't connected, tell the user to connect it on the portal Integrations page.",
+  "placeholders": [
+    {
+      "key": "repos",
+      "label": "Repos to watch (comma-separated)",
+      "example": "myorg/api, myorg/web, myorg/docs",
+      "required": true
+    }
+  ],
+  "suggestedSchedule": {
+    "type": "daily",
+    "time": "09:00"
+  },
+  "suggestedOutputs": {},
+  "tags": [
+    "github",
+    "prs",
+    "digest",
+    "daily",
+    "composio"
+  ]
+}

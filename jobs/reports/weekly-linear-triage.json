@@ -1,0 +1,34 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "weekly-linear-triage",
+  "name": "Weekly Linear bug triage",
+  "description": "Every Monday morning, list Linear bugs created in the last 7 days, sorted by priority. Requires Linear connected on Composio.",
+  "category": "reports",
+  "features": [
+    "composio"
+  ],
+  "message": "List Linear bugs created in the last 7 days in workspace '{workspace}' (label 'Bug' or equivalent). Use the orch-composio CLI: discover the action with `orch-composio tools --toolkit linear --search 'list issues'`, confirm args with `orch-composio schema --slug <SLUG>` (Linear actions take IDs, not names — resolve team/label IDs first via the relevant list actions), then `orch-composio execute <SLUG> --args '{...}'`. Sort by priority (Urgent → High → Medium → Low). For each: title, priority, assignee (or 'Unassigned'), age in days, and a one-line summary. Put unassigned Urgent/High at the top. If 0 bugs, say 'No new bugs this week — clean week.' If Linear isn't connected, tell the user to connect it on the portal Integrations page.",
+  "placeholders": [
+    {
+      "key": "workspace",
+      "label": "Linear workspace name (optional)",
+      "example": "acme",
+      "required": false
+    }
+  ],
+  "suggestedSchedule": {
+    "type": "weekly",
+    "time": "09:00",
+    "days": [
+      1
+    ]
+  },
+  "suggestedOutputs": {},
+  "tags": [
+    "linear",
+    "bugs",
+    "triage",
+    "weekly",
+    "composio"
+  ]
+}

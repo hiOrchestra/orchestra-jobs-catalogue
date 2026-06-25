@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "daily-gmail-digest",
+  "name": "Daily Gmail digest",
+  "description": "Every morning, summarize your unread Gmail into a brief digest. Requires Gmail connected on Composio.",
+  "category": "notifications",
+  "features": [
+    "composio"
+  ],
+  "message": "Summarize unread Gmail into a brief digest. Fetch the 20 most recent unread messages with the orch-composio CLI: `orch-composio execute GMAIL_FETCH_EMAILS --args '{\"query\":\"in:inbox is:unread\",\"max_results\":20,\"verbose\":false}'`. For each email: sender (just the name), subject, and a one-line summary. Group by category if obvious (Work / Personal / Newsletters / Promotions). Skip pure marketing emails. Keep the digest under 600 words. If 0 unread, say 'Inbox zero — nothing unread.' If Gmail isn't connected, tell the user to connect it on the portal Integrations page.",
+  "placeholders": [],
+  "suggestedSchedule": {
+    "type": "daily",
+    "time": "08:00"
+  },
+  "suggestedOutputs": {},
+  "tags": [
+    "gmail",
+    "digest",
+    "daily",
+    "composio"
+  ],
+  "popular": true
+}

@@ -32,9 +32,9 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["web-search", "database", "files", "channels", "design", "voice"]
+        "enum": ["web-search", "database", "files", "channels", "design", "voice", "composio"]
       },
-      "description": "Capabilities this job uses. Skills like web-search and design are requirements (must be installed). Database and files are optional outputs (injected into the prompt)."
+      "description": "Capabilities this job uses. Skills like web-search and design are requirements (must be installed). 'composio' means the job calls a connected SaaS app via the orch-composio CLI (the matching app must be connected on the portal Integrations page). Database and files are optional outputs (injected into the prompt)."
     },
     "message": {
       "type": "string",

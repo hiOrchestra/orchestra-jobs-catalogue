@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/job-template.schema.json",
+  "id": "slack-standup-prompt",
+  "name": "Slack standup prompt",
+  "description": "Weekday mornings, post a standup prompt to a Slack channel. Requires Slack connected on Composio.",
+  "category": "productivity",
+  "features": [
+    "composio"
+  ],
+  "message": "Post a standup prompt to Slack channel '{channel}'. Use the orch-composio CLI: find the send-message action with `orch-composio tools --toolkit slack --search 'send message to channel'` and check its args with `orch-composio schema --slug <SLUG>` (Slack send needs a channel_id — if you only have the name, resolve it first via the relevant Slack list-channels action), then `orch-composio execute <SLUG> --args '{...}'` with this message:\n\n🌅 Good morning team — standup time!\n\n• What did you do yesterday?\n• What are you working on today?\n• Any blockers?\n\nKeep the tone friendly and energetic. If Slack isn't connected, tell the user to connect it on the portal Integrations page.",
+  "placeholders": [
+    {
+      "key": "channel",
+      "label": "Slack channel name",
+      "example": "#standup",
+      "required": true
+    }
+  ],
+  "suggestedSchedule": {
+    "type": "weekly",
+    "time": "09:00",
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "suggestedOutputs": {},
+  "tags": [
+    "slack",
+    "standup",
+    "team",
+    "weekday",
+    "composio"
+  ]
+}
